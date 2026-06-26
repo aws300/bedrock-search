@@ -10,16 +10,16 @@ import (
 // Request is the unified input for the `browser` MCP tool. A single tool with
 // an `action` switch keeps the MCP surface small while covering the full set.
 type Request struct {
-	Action    string          `json:"action"               jsonschema:"one of: init_session, close, navigate, refresh, back, forward, click, type, press_key, evaluate, get_text, get_html, screenshot, get_cookies, set_cookies, new_tab, switch_tab, close_tab, list_tabs, network_intercept, execute_cdp"`
-	SessionID string          `json:"sessionId,omitempty"  jsonschema:"browser session id from init_session (required for all actions except init_session)"`
-	TabID     string          `json:"tabId,omitempty"      jsonschema:"target tab id; defaults to the active tab"`
-	URL       string          `json:"url,omitempty"        jsonschema:"URL for navigate / new_tab"`
-	Selector  string          `json:"selector,omitempty"   jsonschema:"CSS selector for click / type"`
-	Text      string          `json:"text,omitempty"       jsonschema:"text for type"`
-	Key       string          `json:"key,omitempty"        jsonschema:"key name for press_key, e.g. Enter"`
-	Script    string          `json:"script,omitempty"     jsonschema:"JS expression for evaluate"`
-	Enable    bool            `json:"enable,omitempty"     jsonschema:"toggle for network_intercept"`
-	Method    string          `json:"method,omitempty"     jsonschema:"CDP method for execute_cdp"`
+	Action    string `json:"action"               jsonschema:"one of: init_session, close, navigate, refresh, back, forward, click, type, press_key, evaluate, get_text, get_html, screenshot, get_cookies, set_cookies, new_tab, switch_tab, close_tab, list_tabs, network_intercept, execute_cdp"`
+	SessionID string `json:"sessionId,omitempty"  jsonschema:"browser session id from init_session (required for all actions except init_session)"`
+	TabID     string `json:"tabId,omitempty"      jsonschema:"target tab id; defaults to the active tab"`
+	URL       string `json:"url,omitempty"        jsonschema:"URL for navigate / new_tab"`
+	Selector  string `json:"selector,omitempty"   jsonschema:"CSS selector for click / type"`
+	Text      string `json:"text,omitempty"       jsonschema:"text for type"`
+	Key       string `json:"key,omitempty"        jsonschema:"key name for press_key, e.g. Enter"`
+	Script    string `json:"script,omitempty"     jsonschema:"JS expression for evaluate"`
+	Enable    bool   `json:"enable,omitempty"     jsonschema:"toggle for network_intercept"`
+	Method    string `json:"method,omitempty"     jsonschema:"CDP method for execute_cdp"`
 	// Params is an arbitrary JSON value. It is intentionally typed `any` rather
 	// than json.RawMessage: the latter is a []byte, which the JSON-Schema
 	// reflector renders as a byte-array schema (type ["null","array"] of
