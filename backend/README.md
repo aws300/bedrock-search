@@ -58,8 +58,9 @@ auth:
 ```bash
 # requires AWS creds in env (the live default chain) + the gateway created via
 # ../scripts/setup_aws.sh
-go build -o /tmp/bedrock-search ./cmd/server
-cd /tmp && KIRO=... /tmp/bedrock-search   # reads ./configs/config.yaml
+# run from the backend dir so the server finds ./configs/config.yaml
+go build -o ./bedrock-search ./cmd/server
+./bedrock-search
 go test ./...
 ```
 
