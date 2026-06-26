@@ -10,7 +10,7 @@
 #   ./deploy.sh all       docker + chart + deploy
 set -euo pipefail
 
-GHCR_OWNER="${GHCR_OWNER:-aws300}"
+GHCR_OWNER="${GHCR_OWNER:-your-org}"
 GHCR_REGISTRY="ghcr.io"
 GHCR_IMAGE="${GHCR_REGISTRY}/${GHCR_OWNER}/bedrock-search"
 
@@ -45,7 +45,7 @@ Lambda env (for 'lambda'):
   AWS_REGION           Lambda region (default us-west-2)
 
 GHCR auth (any one): GHCR_TOKEN, GITHUB_TOKEN, or 'gh auth token'.
-Env: GHCR_OWNER (default aws300), IMAGE_PLATFORM (default linux/arm64),
+Env: GHCR_OWNER (default your-org), IMAGE_PLATFORM (default linux/arm64),
      HELM_RELEASE_NAME (app), HELM_NAMESPACE (bedrock-search), HELM_VALUES_FILE.
 EOF
 }

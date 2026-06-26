@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # entrypoint.sh — start the bedrock-search server.
 #
-# Unlike kiro-search there is no interactive login gate: AWS credentials are
-# provided by IRSA (the pod's ServiceAccount IAM role), so the server can start
-# immediately. We optionally wait briefly for credentials to be resolvable.
+# There is no interactive login gate: AWS credentials are provided by IRSA (the
+# pod's ServiceAccount IAM role), so the server can start immediately.
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/home/core/app}"

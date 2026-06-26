@@ -13,10 +13,10 @@
 # Output: prints the role ARN to set as bedrockSearch.irsaRoleArn in the chart.
 #
 # Usage:
-#   AWS_REGION=us-west-2 EKS_CLUSTER=nxdev ./setup_irsa.sh
+#   AWS_REGION=us-west-2 EKS_CLUSTER=my-cluster ./setup_irsa.sh
 set -euo pipefail
 
-EKS_CLUSTER="${EKS_CLUSTER:-nxdev}"
+EKS_CLUSTER="${EKS_CLUSTER:-my-cluster}"
 CLUSTER_REGION="${AWS_REGION:-us-west-2}"   # region of the EKS cluster
 GW_REGION="${GW_REGION:-us-east-1}"         # region of AgentCore gateway/browser
 NAMESPACE="${HELM_NAMESPACE:-bedrock-search}"

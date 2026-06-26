@@ -3,13 +3,14 @@ apis:
   metricsAddr: "[::]:9090"
 
 # MCP endpoint path (served on httpAddr). The Helm HTTPRoute maps the public
-# host https://bedrock-search.nx.run/mcp to this.
+# host https://<your-host>/mcp to this.
 mcpPath: "/mcp"
 
 # search → AWS Bedrock AgentCore Web Search Tool, reached through an AgentCore
-# Gateway MCP endpoint (SigV4 / AWS_IAM). Create it with scripts/setup_aws.sh.
+# Gateway MCP endpoint (SigV4 / AWS_IAM). Create it with scripts/setup_aws.sh,
+# then paste the printed gateway URL here.
 search:
-  gatewayUrl: "https://bedrock-search-gw-p2p0apgkqp.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
+  gatewayUrl: "https://<your-gateway-id>.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
   region: "us-east-1"
 
 # fetch → AWS Bedrock AgentCore Browser Tool, driven over CDP on a SigV4 WS.

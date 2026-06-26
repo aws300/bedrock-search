@@ -7,10 +7,12 @@ on:
     tags:
       - v*
 
+# Configure these as repository variables (Settings → Secrets and variables →
+# Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER.
 env:
-  AWS_ACCOUNT_ID: 867344450900
-  AWS_REGION: us-west-2
-  EKS_CLUSTER: nxdev
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
+  EKS_CLUSTER: ${{ vars.EKS_CLUSTER }}
 
 permissions:
   contents: read

@@ -6,25 +6,28 @@ bedrockSearch:
   enabled: true
 
   image:
-    repository: ghcr.io/aws300/bedrock-search
+    # Replace with your own container registry / image.
+    repository: ghcr.io/<your-org>/bedrock-search
     tag: backend
     pullPolicy: Always
+  # Name of a pre-existing docker-registry Secret for a private image registry.
+  # Leave empty for a public image. deploy.sh can create it for you.
   imagePullSecretName: "ghcr-pull"
 
   # Public host + path. MCP endpoint is served at https://<host>/mcp.
-  host: bedrock-search.nx.run
+  host: bedrock-search.example.com
   mcpPath: /mcp
 
   # IRSA: ServiceAccount annotated with this role ARN supplies AWS credentials
   # to call AgentCore (browser + gateway). Created by scripts/setup_irsa.sh,
   # least-privilege (browser sessions + InvokeGateway), bound to the
   # bedrock-search/bedrock-search ServiceAccount.
-  irsaRoleArn: "arn:aws:iam::867344450900:role/BedrockSearchIRSARole"
+  irsaRoleArn: "arn:aws:iam::<your-account-id>:role/BedrockSearchIRSARole"
 
   # search → AgentCore Web Search Tool via a Gateway MCP endpoint (create with
-  # scripts/setup_aws.sh, then set gatewayUrl here).
+  # scripts/setup_aws.sh, then paste the printed gateway URL here).
   search:
-    gatewayUrl: "https://bedrock-search-gw-p2p0apgkqp.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
+    gatewayUrl: "https://<your-gateway-id>.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
     region: us-east-1
 
   # fetch → AgentCore Browser Tool (us-east-1 only).
@@ -36,10 +39,10 @@ bedrockSearch:
     settleSeconds: 4
     maxRetries: 1
 
-  # browser → optional stateful automation tool. Enabled here for the testing
-  # phase; set enabled: false to drop the `browser` tool entirely.
+  # browser → optional stateful automation tool. Disabled by default; set
+  # enabled: true to add the `browser` tool (init_session/navigate/.../execute_cdp).
   browser:
-    enabled: true
+    enabled: false
     region: us-east-1
     browserIdentifier: aws.browser.v1
     maxSessions: 5
@@ -49,10 +52,11 @@ bedrockSearch:
 
   # Fixed Bearer-token list. Clients authenticate with:
   #   Authorization: Bearer <one-of-these>
+  # IMPORTANT: do NOT commit real tokens. Override at deploy time, e.g.:
+  #   --set 'bedrockSearch.auth.tokens={tok_one,tok_two}'
+  # Generate strong tokens with:  openssl rand -hex 32
   auth:
-    tokens:
-      - "REDACTED_TOKEN"
-      - "REDACTED_TOKEN"
+    tokens: []
 
   resources:
     requests:
