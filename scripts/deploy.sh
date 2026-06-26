@@ -35,7 +35,14 @@ Usage: $0 <command>
 Commands:
   docker    Build and push the backend image to ghcr.io
   chart     Package and push the Helm chart to oci://${GHCR_REGISTRY}/${GHCR_OWNER}
-  all       docker + chart + deploy
+  all       docker + chart + deploy (EKS/Helm)
+  lambda    Build the same Go code for Lambda and deploy behind a Function URL
+
+Lambda env (for 'lambda'):
+  SEARCH_GATEWAY_URL   required — AgentCore gateway MCP endpoint
+  AUTH_TOKENS          comma-separated bearer tokens (recommended)
+  BROWSER_ENABLED      true|false (default false; browser is stateful, not ideal on Lambda)
+  AWS_REGION           Lambda region (default us-west-2)
 
 GHCR auth (any one): GHCR_TOKEN, GITHUB_TOKEN, or 'gh auth token'.
 Env: GHCR_OWNER (default aws300), IMAGE_PLATFORM (default linux/arm64),
@@ -44,12 +51,121 @@ EOF
 }
 
 check_deps() {
+    local cmds=("$@")
+    [[ ${#cmds[@]} -eq 0 ]] && cmds=(kubectl helm docker)
     local missing=()
-    for cmd in kubectl helm docker; do
+    for cmd in "${cmds[@]}"; do
         command -v "$cmd" &>/dev/null || missing+=("$cmd")
     done
     [[ ${#missing[@]} -gt 0 ]] && fail "Missing tools: ${missing[*]}"
-    info "Dependencies OK: kubectl / helm / docker"
+    info "Dependencies OK: ${cmds[*]}"
+}
+
+# ============================================================
+# Lambda deployment (same Go code, Function URL transport)
+# ============================================================
+AWS_REGION="${AWS_REGION:-us-west-2}"
+LAMBDA_NAME="${LAMBDA_NAME:-bedrock-search}"
+LAMBDA_ROLE_NAME="${LAMBDA_ROLE_NAME:-BedrockSearchLambdaRole}"
+LAMBDA_ARCH="${LAMBDA_ARCH:-arm64}"           # arm64 (Graviton) — cheaper/faster
+LAMBDA_RUNTIME="provided.al2023"              # custom runtime for Go
+LAMBDA_TIMEOUT="${LAMBDA_TIMEOUT:-60}"
+LAMBDA_MEMORY="${LAMBDA_MEMORY:-512}"
+
+# Env passed to the function. SEARCH_GATEWAY_URL + AUTH_TOKENS are required.
+lambda_env_json() {
+    cat <<JSON
+{"Variables":{
+  "SEARCH_GATEWAY_URL":"${SEARCH_GATEWAY_URL:-}",
+  "SEARCH_REGION":"${SEARCH_REGION:-us-east-1}",
+  "FETCH_REGION":"${FETCH_REGION:-us-east-1}",
+  "BROWSER_ENABLED":"${BROWSER_ENABLED:-false}",
+  "BROWSER_REGION":"${BROWSER_REGION:-us-east-1}",
+  "AUTH_TOKENS":"${AUTH_TOKENS:-}",
+  "MCP_PATH":"${MCP_PATH:-/mcp}"
+}}
+JSON
+}
+
+ensure_lambda_role() {
+    local account_id trust perms
+    account_id="$(aws sts get-caller-identity --query Account --output text)"
+    trust='{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+    perms=$(cat <<JSON
+{"Version":"2012-10-17","Statement":[
+  {"Sid":"Logs","Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],"Resource":"arn:aws:logs:*:${account_id}:*"},
+  {"Sid":"BrowserTool","Effect":"Allow","Action":["bedrock-agentcore:StartBrowserSession","bedrock-agentcore:StopBrowserSession","bedrock-agentcore:GetBrowserSession","bedrock-agentcore:ListBrowserSessions","bedrock-agentcore:UpdateBrowserStream","bedrock-agentcore:ConnectBrowserAutomationStream","bedrock-agentcore:ConnectBrowserLiveViewStream"],"Resource":"*"},
+  {"Sid":"GatewayInvoke","Effect":"Allow","Action":"bedrock-agentcore:InvokeGateway","Resource":"arn:aws:bedrock-agentcore:*:${account_id}:gateway/*"}
+]}
+JSON
+)
+    if aws iam get-role --role-name "$LAMBDA_ROLE_NAME" &>/dev/null; then
+        info "Lambda role exists: $LAMBDA_ROLE_NAME" >&2
+    else
+        log "creating Lambda role $LAMBDA_ROLE_NAME" >&2
+        aws iam create-role --role-name "$LAMBDA_ROLE_NAME" \
+            --assume-role-policy-document "$trust" >/dev/null
+        sleep 10
+    fi
+    aws iam put-role-policy --role-name "$LAMBDA_ROLE_NAME" \
+        --policy-name bedrock-search --policy-document "$perms" >&2
+    # ONLY the ARN goes to stdout (captured by the caller).
+    echo "arn:aws:iam::${account_id}:role/${LAMBDA_ROLE_NAME}"
+}
+
+deploy_lambda() {
+    log "========== Deploying to AWS Lambda (Function URL) =========="
+    [[ -n "${SEARCH_GATEWAY_URL:-}" ]] || fail "SEARCH_GATEWAY_URL is required (run scripts/setup_aws.sh)"
+    [[ -n "${AUTH_TOKENS:-}" ]] || warn "AUTH_TOKENS empty — the MCP endpoint will be OPEN"
+
+    local role_arn build_dir
+    role_arn="$(ensure_lambda_role)"
+    info "Lambda role: $role_arn"
+
+    build_dir="$(mktemp -d)"; trap "rm -rf '$build_dir' 2>/dev/null || true" EXIT
+    log "building Go binary (${LAMBDA_RUNTIME}/${LAMBDA_ARCH})..."
+    ( cd "$SCRIPT_DIR/lambda" && \
+      GOOS=linux GOARCH="$LAMBDA_ARCH" CGO_ENABLED=0 \
+        go build -tags lambda.norpc -trimpath -ldflags="-s -w" -o "$build_dir/bootstrap" . ) \
+      || fail "lambda build failed"
+    ( cd "$build_dir" && zip -q function.zip bootstrap )
+    info "package: $(du -h "$build_dir/function.zip" | cut -f1)"
+
+    local lambda_arch_aws="arm64"; [[ "$LAMBDA_ARCH" == "amd64" ]] && lambda_arch_aws="x86_64"
+
+    if aws lambda get-function --function-name "$LAMBDA_NAME" --region "$AWS_REGION" &>/dev/null; then
+        log "updating function code + config..."
+        aws lambda update-function-code --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+            --zip-file "fileb://$build_dir/function.zip" >/dev/null
+        aws lambda wait function-updated --function-name "$LAMBDA_NAME" --region "$AWS_REGION"
+        aws lambda update-function-configuration --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+            --timeout "$LAMBDA_TIMEOUT" --memory-size "$LAMBDA_MEMORY" \
+            --environment "$(lambda_env_json)" >/dev/null
+    else
+        log "creating function $LAMBDA_NAME..."
+        aws lambda create-function --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+            --runtime "$LAMBDA_RUNTIME" --architectures "$lambda_arch_aws" \
+            --handler bootstrap --role "$role_arn" \
+            --timeout "$LAMBDA_TIMEOUT" --memory-size "$LAMBDA_MEMORY" \
+            --environment "$(lambda_env_json)" \
+            --zip-file "fileb://$build_dir/function.zip" >/dev/null
+        aws lambda wait function-active --function-name "$LAMBDA_NAME" --region "$AWS_REGION"
+    fi
+
+    # Function URL (public HTTPS). Auth is our Bearer-token layer, so NONE here.
+    if ! aws lambda get-function-url-config --function-name "$LAMBDA_NAME" --region "$AWS_REGION" &>/dev/null; then
+        aws lambda create-function-url-config --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+            --auth-type NONE >/dev/null
+        aws lambda add-permission --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+            --statement-id FunctionURLAllowPublicAccess --action lambda:InvokeFunctionUrl \
+            --principal "*" --function-url-auth-type NONE >/dev/null 2>&1 || true
+    fi
+    local url
+    url="$(aws lambda get-function-url-config --function-name "$LAMBDA_NAME" --region "$AWS_REGION" \
+        --query 'FunctionUrl' --output text)"
+    info "Function URL: ${url}"
+    info "MCP endpoint:  ${url%/}${MCP_PATH:-/mcp}"
+    log "========== Lambda deploy complete =========="
 }
 
 _ghcr_token() {
@@ -152,10 +268,10 @@ EOF
 COMMAND="${1:-}"
 [[ -z "$COMMAND" ]] && { usage >&2; exit 1; }
 shift || true
-check_deps
 case "$COMMAND" in
-    docker) build_docker ;;
-    chart)  push_chart ;;
-    all)    build_docker && push_chart && deploy_helm "$@" ;;
+    docker) check_deps docker;            build_docker ;;
+    chart)  check_deps helm;              push_chart ;;
+    all)    check_deps kubectl helm docker; build_docker && push_chart && deploy_helm "$@" ;;
+    lambda) check_deps aws go zip;        deploy_lambda ;;
     *)      echo "[deploy] ERROR: Unknown command: $COMMAND" >&2; usage >&2; exit 1 ;;
 esac

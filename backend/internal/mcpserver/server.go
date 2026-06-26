@@ -60,8 +60,9 @@ func errResult(format string, a ...any) *mcp.CallToolResult {
 
 // NewHandler builds the MCP server and returns it as a Streamable-HTTP handler.
 // If browserDriver is non-nil, the optional stateful `browser` tool is also
-// registered.
-func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver) http.Handler {
+// registered. stateless=true returns JSON responses and skips session-id
+// validation — required behind AWS Lambda, where each invocation is independent.
+func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver, stateless bool) http.Handler {
 	srv := mcp.NewServer(&mcp.Implementation{
 		Name:    "web-tools",
 		Version: "1.0.0",
@@ -128,5 +129,9 @@ func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver)
 		})
 	}
 
-	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, nil)
+	var opts *mcp.StreamableHTTPOptions
+	if stateless {
+		opts = &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true}
+	}
+	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, opts)
 }
