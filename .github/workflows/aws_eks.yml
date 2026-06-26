@@ -35,19 +35,12 @@ jobs:
         role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/GithubActionsRole
         aws-region: ${{ env.AWS_REGION }}
 
-    # The ghcr.io package is private, so the cluster needs an imagePullSecret.
-    # Create/refresh it before the Helm deploy (the Helm step references it via
-    # bedrockSearch.imagePullSecretName=ghcr-pull, the chart default).
-    - name: Ensure GHCR pull secret
+    # The GHCR image is public, so no imagePullSecret is needed. Just ensure the
+    # namespace exists before the Helm deploy.
+    - name: Ensure namespace
       run: |
         aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}"
         kubectl create namespace bedrock-search --dry-run=client -o yaml | kubectl apply -f -
-        kubectl create secret docker-registry ghcr-pull \
-          --namespace bedrock-search \
-          --docker-server=ghcr.io \
-          --docker-username='${{ github.actor }}' \
-          --docker-password='${{ secrets.GITHUB_TOKEN }}' \
-          --dry-run=client -o yaml | kubectl apply -f -
 
     # Render the MCP bearer tokens (a comma-separated GitHub Secret) into a Helm
     # values file as a proper YAML list. Kept out of the repo: the tokens never

@@ -10,9 +10,10 @@ bedrockSearch:
     repository: ghcr.io/<your-org>/bedrock-search
     tag: backend
     pullPolicy: Always
-  # Name of a pre-existing docker-registry Secret for a private image registry.
-  # Leave empty for a public image. deploy.sh can create it for you.
-  imagePullSecretName: "ghcr-pull"
+  # Name of a pre-existing docker-registry Secret for a PRIVATE image registry.
+  # Leave empty for a public image (the default). For a private registry, set
+  # this and create the secret (deploy.sh / the CI workflow can do it for you).
+  imagePullSecretName: ""
 
   # Public host + path. MCP endpoint is served at https://<host>/mcp.
   host: bedrock-search.example.com
