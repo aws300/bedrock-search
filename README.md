@@ -240,6 +240,28 @@ claude mcp add --transport http web https://<your-host>/mcp \
   --header "Authorization: Bearer <your-token>"
 ```
 
+### Per-client `browser` toggle (`?browser=off`)
+
+The `browser` tool is enabled by default (server-wide). A specific client can
+**hide it for its own connection** by appending `?browser=off` to the MCP URL —
+no server change needed:
+
+```json
+{
+  "mcpServers": {
+    "web": {
+      "type": "http",
+      "url": "https://<your-host>/mcp?browser=off",
+      "headers": { "Authorization": "Bearer <your-token>" }
+    }
+  }
+}
+```
+
+That client then sees only `search` / `fetch`. Accepted "off" values:
+`off`, `false`, `0`, `no`, `disable`. (Any other value, or omitting the
+parameter, keeps the `browser` tool as configured server-side.)
+
 ### Quick curl check
 
 ```bash
@@ -252,11 +274,12 @@ curl -sS -X POST "https://<your-host>/mcp" \
 
 ---
 
-## The optional `browser` tool
+## The `browser` tool
 
-Disabled by default. Enable via `bedrockSearch.browser.enabled: true` (chart) or
-`browser.enabled: true` (config). It adds a single, action-switched tool over the
-AgentCore Browser Tool:
+Enabled by default. Disable it server-wide via
+`bedrockSearch.browser.enabled: false` (chart) / `browser.enabled: false`
+(config), or hide it per-connection with `?browser=off` on the MCP URL (see
+above). It is a single, action-switched tool over the AgentCore Browser Tool:
 
 | Category | Actions |
 |----------|---------|

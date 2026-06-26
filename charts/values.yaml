@@ -40,10 +40,12 @@ bedrockSearch:
     settleSeconds: 4
     maxRetries: 1
 
-  # browser → optional stateful automation tool. Disabled by default; set
-  # enabled: true to add the `browser` tool (init_session/navigate/.../execute_cdp).
+  # browser → stateful automation tool (init_session/navigate/.../execute_cdp).
+  # Enabled by default. Individual MCP clients can still opt out per-connection
+  # by appending `?browser=off` to the MCP URL; set enabled: false to remove the
+  # tool server-wide.
   browser:
-    enabled: false
+    enabled: true
     region: us-east-1
     browserIdentifier: aws.browser.v1
     maxSessions: 5

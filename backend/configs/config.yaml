@@ -22,10 +22,11 @@ fetch:
   settleSeconds: 4
   maxRetries: 1
 
-# Optional stateful browser-automation tool. Disabled by default; enable to add
-# the `browser` MCP tool (init_session/navigate/click/.../execute_cdp).
+# Stateful browser-automation tool (init_session/navigate/click/.../execute_cdp).
+# Enabled by default. Clients can opt out per-connection with `?browser=off` on
+# the MCP URL; set enabled: false to remove the tool entirely.
 browser:
-  enabled: false
+  enabled: true
   region: "us-east-1"
   browserIdentifier: "aws.browser.v1"
   maxSessions: 5

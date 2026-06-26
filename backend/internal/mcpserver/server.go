@@ -59,10 +59,53 @@ func errResult(format string, a ...any) *mcp.CallToolResult {
 }
 
 // NewHandler builds the MCP server and returns it as a Streamable-HTTP handler.
-// If browserDriver is non-nil, the optional stateful `browser` tool is also
-// registered. stateless=true returns JSON responses and skips session-id
+// If browserDriver is non-nil, the optional stateful `browser` tool is enabled
+// by default. stateless=true returns JSON responses and skips session-id
 // validation — required behind AWS Lambda, where each invocation is independent.
+//
+// Per-request override: a client may append `?browser=off` (or `?browser=false`
+// / `?browser=0`) to the MCP URL to hide the `browser` tool for that connection
+// only, even when it is enabled globally. This lets some MCP clients opt out of
+// the stateful tool without changing the server-wide configuration.
 func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver, stateless bool) http.Handler {
+	// Build the base server (search + fetch always present).
+	build := func(withBrowser bool) *mcp.Server {
+		srv := newBaseServer(searcher, fetcher)
+		if withBrowser && browserDriver != nil {
+			registerBrowserTool(srv, browserDriver)
+		}
+		return srv
+	}
+
+	srvWithBrowser := build(true)
+	srvNoBrowser := build(false)
+
+	var opts *mcp.StreamableHTTPOptions
+	if stateless {
+		opts = &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true}
+	}
+	return mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
+		if browserDriver != nil && browserDisabledByQuery(r) {
+			return srvNoBrowser
+		}
+		// When browserDriver is nil, both servers are identical (no browser tool).
+		return srvWithBrowser
+	}, opts)
+}
+
+// browserDisabledByQuery reports whether the request asks to hide the browser
+// tool via `?browser=off|false|0|no`.
+func browserDisabledByQuery(r *http.Request) bool {
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("browser"))) {
+	case "off", "false", "0", "no", "disable", "disabled":
+		return true
+	default:
+		return false
+	}
+}
+
+// newBaseServer creates a server with the always-on search + fetch tools.
+func newBaseServer(searcher Searcher, fetcher Fetcher) *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{
 		Name:    "web-tools",
 		Version: "1.0.0",
@@ -106,32 +149,28 @@ func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver,
 		return textResult(string(payload)), nil, nil
 	})
 
-	// Optional stateful browser-automation tool (disabled by default).
-	if browserDriver != nil {
-		mcp.AddTool(srv, &mcp.Tool{
-			Name: "browser",
-			Description: "Stateful browser automation. Use action=init_session to start, " +
-				"then pass the returned sessionId to subsequent actions (navigate, click, " +
-				"type, press_key, evaluate, get_text, get_html, screenshot, get_cookies, " +
-				"set_cookies, new_tab, switch_tab, close_tab, list_tabs, network_intercept, " +
-				"execute_cdp), and action=close when done.",
-		}, func(ctx context.Context, _ *mcp.CallToolRequest, args browsertool.Request) (*mcp.CallToolResult, any, error) {
-			log.Action("Browser").Info("action=%s session=%s tab=%s", args.Action, args.SessionID, args.TabID)
-			resp, err := browserDriver.Handle(ctx, args)
-			if err != nil {
-				return errResult("browser %s failed: %v", args.Action, err), nil, nil
-			}
-			payload, err := json.Marshal(resp)
-			if err != nil {
-				return errResult("encode result: %v", err), nil, nil
-			}
-			return textResult(string(payload)), nil, nil
-		})
-	}
+	return srv
+}
 
-	var opts *mcp.StreamableHTTPOptions
-	if stateless {
-		opts = &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true}
-	}
-	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, opts)
+// registerBrowserTool adds the optional stateful `browser` automation tool.
+func registerBrowserTool(srv *mcp.Server, browserDriver BrowserDriver) {
+	mcp.AddTool(srv, &mcp.Tool{
+		Name: "browser",
+		Description: "Stateful browser automation. Use action=init_session to start, " +
+			"then pass the returned sessionId to subsequent actions (navigate, click, " +
+			"type, press_key, evaluate, get_text, get_html, screenshot, get_cookies, " +
+			"set_cookies, new_tab, switch_tab, close_tab, list_tabs, network_intercept, " +
+			"execute_cdp), and action=close when done.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args browsertool.Request) (*mcp.CallToolResult, any, error) {
+		log.Action("Browser").Info("action=%s session=%s tab=%s", args.Action, args.SessionID, args.TabID)
+		resp, err := browserDriver.Handle(ctx, args)
+		if err != nil {
+			return errResult("browser %s failed: %v", args.Action, err), nil, nil
+		}
+		payload, err := json.Marshal(resp)
+		if err != nil {
+			return errResult("encode result: %v", err), nil, nil
+		}
+		return textResult(string(payload)), nil, nil
+	})
 }

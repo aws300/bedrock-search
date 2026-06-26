@@ -206,16 +206,21 @@ echo "IRSA 角色:arn:aws:iam::${ACCOUNT}:role/BedrockSearchIRSARole"
 
 ```bash
 helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
-  --version 0.1.0 \
+  --version 0.2.0 \
   --namespace bedrock-search --create-namespace \
   --set-string bedrockSearch.host=your-host.example.com \
   --set-string bedrockSearch.search.gatewayUrl="<上一步的 Gateway MCP 地址>" \
   --set-string bedrockSearch.irsaRoleArn="arn:aws:iam::<账户ID>:role/BedrockSearchIRSARole" \
+  --set bedrockSearch.browser.enabled=true \
   --set 'bedrockSearch.auth.tokens={YOUR_TOKEN}'
 ```
 
 部署完成后,服务即在 `https://your-host.example.com/mcp` 提供 MCP 端点。把这个地址和
 Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具备联网搜索与网页浏览能力了。
+
+> 上面开启了 `browser` 浏览器自动化工具(默认即开启)。如果某个 MCP 客户端不需要它,
+> 只需把接入地址改为 `https://your-host.example.com/mcp?browser=off`,即可对该客户端单独
+> 隐藏 `browser`、只保留 `web_search` 和 `web_fetch`,无需改动服务端配置。
 
 > 生成一个强 Token:`openssl rand -hex 32`。请勿使用示例值。
 >
