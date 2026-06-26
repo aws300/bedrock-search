@@ -9,10 +9,11 @@ on:
 
 # All external dependencies are declared here as env vars, so the job body only
 # ever references env.* — one place to see what this workflow needs and to
-# migrate it. Configure as repository variables (Settings → Secrets and
-# variables → Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER,
-# HOST, IRSA_ROLE_ARN, SEARCH_GATEWAY_URL. Secret: MCP_TOKENS (kept at the
-# step that uses it, since secrets aren't repo variables).
+# migrate it. Configure as variables (Settings → Secrets and variables →
+# Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER, DOMAIN (these
+# are org-level and shared), IRSA_ROLE_ARN, SEARCH_GATEWAY_URL (repo-level,
+# app-specific). Secret: MCP_TOKENS (kept at the step that uses it, since
+# secrets aren't repo variables).
 env:
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
   AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
@@ -22,7 +23,8 @@ env:
   # The following four are consumed by scripts/render-values.sh (via the env of
   # the "Render deploy values file" step), not referenced directly in this YAML.
   IMAGE_REPO: ghcr.io/${{ github.repository }}
-  HOST: ${{ vars.HOST }}
+  # Public host = <repo name>.<shared domain>, so any repo gets a host for free.
+  HOST: ${{ github.event.repository.name }}.${{ vars.DOMAIN }}
   IRSA_ROLE_ARN: ${{ vars.IRSA_ROLE_ARN }}
   SEARCH_GATEWAY_URL: ${{ vars.SEARCH_GATEWAY_URL }}
 
