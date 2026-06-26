@@ -49,6 +49,18 @@
             "maxRetries": { "type": "integer" }
           }
         },
+        "browser": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "region": { "type": "string" },
+            "browserIdentifier": { "type": "string" },
+            "maxSessions": { "type": "integer" },
+            "sessionTimeoutSec": { "type": "integer" },
+            "idleTimeoutSec": { "type": "integer" },
+            "navTimeoutSec": { "type": "integer" }
+          }
+        },
         "auth": {
           "type": "object",
           "properties": {

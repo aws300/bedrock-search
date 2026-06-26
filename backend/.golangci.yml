@@ -25,6 +25,13 @@ linters:
     - noinlineerr     # allows `if err := f(); err != nil`
     - nonamedreturns  # named returns are used deliberately (splitItems)
     - wrapcheck       # not every external error needs wrapping here
+    - tagalign        # jsonschema struct tags are hand-aligned for readability
+    - cyclop          # browser action dispatch + CDP retry paths are branchy by nature
+    - gocyclo         # ditto — the browser tool's action switch is a flat dispatcher
+    - gocognit        # ditto
+    - funlen          # the browser action dispatcher is intentionally one long switch
+    - lll             # jsonschema description tags + inline JS exceed 120 cols
+    - contextcheck    # browser cleanup (stop session) is intentionally detached from request ctx
 
   settings:
     errcheck:

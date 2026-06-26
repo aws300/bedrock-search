@@ -30,6 +30,12 @@ type Client struct {
 	nextID  int
 	pending map[int]chan rpcResult
 
+	// subs are event subscribers (used by the stateful browser tool). The
+	// fetch path doesn't subscribe — events are simply dropped if no subs.
+	subMu  sync.RWMutex
+	subs   map[int]chan Event
+	subSeq int
+
 	closed chan struct{}
 	once   sync.Once
 }
@@ -39,12 +45,21 @@ type rpcResult struct {
 	err    error
 }
 
+// Event is a CDP event (method + params), tagged with the originating
+// sessionId when present (flatten mode routes per-tab events this way).
+type Event struct {
+	Method    string
+	SessionID string
+	Params    json.RawMessage
+}
+
 type cdpMessage struct {
-	ID     int             `json:"id,omitempty"`
-	Method string          `json:"method,omitempty"`
-	Result json.RawMessage `json:"result,omitempty"`
-	Error  *cdpError       `json:"error,omitempty"`
-	Params json.RawMessage `json:"params,omitempty"`
+	ID        int             `json:"id,omitempty"`
+	Method    string          `json:"method,omitempty"`
+	SessionID string          `json:"sessionId,omitempty"`
+	Result    json.RawMessage `json:"result,omitempty"`
+	Error     *cdpError       `json:"error,omitempty"`
+	Params    json.RawMessage `json:"params,omitempty"`
 }
 
 type cdpError struct {
@@ -59,6 +74,7 @@ func New(conn net.Conn) *Client {
 	c := &Client{
 		conn:    conn,
 		pending: make(map[int]chan rpcResult),
+		subs:    make(map[int]chan Event),
 		closed:  make(chan struct{}),
 	}
 	go c.readLoop()
@@ -69,6 +85,43 @@ func New(conn net.Conn) *Client {
 func (c *Client) Close() error {
 	c.once.Do(func() { close(c.closed) })
 	return c.conn.Close()
+}
+
+// Done returns a channel closed when the connection drops.
+func (c *Client) Done() <-chan struct{} { return c.closed }
+
+// Subscribe registers an event channel and returns it plus an unsubscribe func.
+// The channel is buffered; if a consumer is slow, events are dropped rather than
+// blocking the read loop.
+func (c *Client) Subscribe(buffer int) (<-chan Event, func()) {
+	if buffer <= 0 {
+		buffer = 256
+	}
+	ch := make(chan Event, buffer)
+	c.subMu.Lock()
+	id := c.subSeq
+	c.subSeq++
+	c.subs[id] = ch
+	c.subMu.Unlock()
+	return ch, func() {
+		c.subMu.Lock()
+		if _, ok := c.subs[id]; ok {
+			delete(c.subs, id)
+			close(ch)
+		}
+		c.subMu.Unlock()
+	}
+}
+
+func (c *Client) dispatchEvent(ev Event) {
+	c.subMu.RLock()
+	defer c.subMu.RUnlock()
+	for _, ch := range c.subs {
+		select {
+		case ch <- ev:
+		default: // drop on slow consumer; never block the read loop
+		}
+	}
 }
 
 func (c *Client) readLoop() {
@@ -86,7 +139,12 @@ func (c *Client) readLoop() {
 			continue
 		}
 		if msg.ID == 0 {
-			continue // event; this minimal client polls instead of subscribing
+			// CDP event: fan out to subscribers (browser tool). The fetch path
+			// has no subscribers, so this is a no-op there.
+			if msg.Method != "" {
+				c.dispatchEvent(Event{Method: msg.Method, SessionID: msg.SessionID, Params: msg.Params})
+			}
+			continue
 		}
 		c.mu.Lock()
 		ch := c.pending[msg.ID]

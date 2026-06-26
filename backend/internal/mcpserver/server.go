@@ -17,6 +17,7 @@ import (
 	"github.com/ti/common-go/log"
 
 	"github.com/aws300/bedrock-search/backend/internal/browser"
+	"github.com/aws300/bedrock-search/backend/internal/browsertool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -28,6 +29,12 @@ type Searcher interface {
 // Fetcher retrieves a URL's content via the AgentCore Browser Tool.
 type Fetcher interface {
 	Fetch(ctx context.Context, url string, includeHTML bool) (*browser.Result, error)
+}
+
+// BrowserDriver handles the optional, stateful `browser` tool. It is nil unless
+// the tool is enabled in config.
+type BrowserDriver interface {
+	Handle(ctx context.Context, req browsertool.Request) (*browsertool.Response, error)
 }
 
 type searchArgs struct {
@@ -52,7 +59,9 @@ func errResult(format string, a ...any) *mcp.CallToolResult {
 }
 
 // NewHandler builds the MCP server and returns it as a Streamable-HTTP handler.
-func NewHandler(searcher Searcher, fetcher Fetcher) http.Handler {
+// If browserDriver is non-nil, the optional stateful `browser` tool is also
+// registered.
+func NewHandler(searcher Searcher, fetcher Fetcher, browserDriver BrowserDriver) http.Handler {
 	srv := mcp.NewServer(&mcp.Implementation{
 		Name:    "web-tools",
 		Version: "1.0.0",
@@ -95,6 +104,29 @@ func NewHandler(searcher Searcher, fetcher Fetcher) http.Handler {
 		}
 		return textResult(string(payload)), nil, nil
 	})
+
+	// Optional stateful browser-automation tool (disabled by default).
+	if browserDriver != nil {
+		mcp.AddTool(srv, &mcp.Tool{
+			Name: "browser",
+			Description: "Stateful browser automation. Use action=init_session to start, " +
+				"then pass the returned sessionId to subsequent actions (navigate, click, " +
+				"type, press_key, evaluate, get_text, get_html, screenshot, get_cookies, " +
+				"set_cookies, new_tab, switch_tab, close_tab, list_tabs, network_intercept, " +
+				"execute_cdp), and action=close when done.",
+		}, func(ctx context.Context, _ *mcp.CallToolRequest, args browsertool.Request) (*mcp.CallToolResult, any, error) {
+			log.Action("Browser").Info("action=%s session=%s tab=%s", args.Action, args.SessionID, args.TabID)
+			resp, err := browserDriver.Handle(ctx, args)
+			if err != nil {
+				return errResult("browser %s failed: %v", args.Action, err), nil, nil
+			}
+			payload, err := json.Marshal(resp)
+			if err != nil {
+				return errResult("encode result: %v", err), nil, nil
+			}
+			return textResult(string(payload)), nil, nil
+		})
+	}
 
 	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, nil)
 }

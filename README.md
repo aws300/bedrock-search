@@ -79,3 +79,32 @@ cluster `nxdev`.
   }
 }
 ```
+
+## Optional `browser` tool (stateful automation)
+
+Disabled by default. Enable via `bedrockSearch.browser.enabled: true` (chart) or
+`browser.enabled: true` (config). Adds a third MCP tool, `browser`, for stateful
+automation over the AgentCore Browser Tool (raw CDP). A single tool with an
+`action` switch:
+
+- **session**: `init_session` (returns a `sessionId`), `close`
+- **navigation**: `navigate`, `refresh`, `back`, `forward`
+- **interaction**: `click`, `type`, `press_key`, `evaluate`
+- **extraction**: `get_text`, `get_html`, `screenshot`, `get_cookies`
+- **advanced**: `set_cookies`, `new_tab`, `switch_tab`, `close_tab`, `list_tabs`,
+  `network_intercept`, `execute_cdp`
+
+Sessions are server-managed (pass `sessionId` to every call after init), reaped
+on idle (`idleTimeoutSec`), and capped (`maxSessions`). Every op logs with the
+session id; CDP calls retry once on transient failure (CDP is flaky by nature).
+
+## IRSA setup (AWS credentials for the pod)
+
+`scripts/setup_irsa.sh` creates a dedicated least-privilege IAM role bound to the
+`bedrock-search/bedrock-search` ServiceAccount via the cluster's OIDC provider.
+It grants only AgentCore browser-session + `InvokeGateway` actions:
+
+```bash
+AWS_REGION=us-west-2 EKS_CLUSTER=nxdev ./scripts/setup_irsa.sh
+# -> prints the role ARN; set it as bedrockSearch.irsaRoleArn in charts/values.yaml
+```

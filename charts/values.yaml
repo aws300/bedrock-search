@@ -16,10 +16,10 @@ bedrockSearch:
   mcpPath: /mcp
 
   # IRSA: ServiceAccount annotated with this role ARN supplies AWS credentials
-  # to call AgentCore (browser + gateway). The role must allow:
-  #   bedrock-agentcore:StartBrowserSession, StopBrowserSession,
-  #   bedrock-agentcore:InvokeGateway, and connect to browser-streams.
-  irsaRoleArn: "arn:aws:iam::867344450900:role/NxlabsEKS_JumpRole"
+  # to call AgentCore (browser + gateway). Created by scripts/setup_irsa.sh,
+  # least-privilege (browser sessions + InvokeGateway), bound to the
+  # bedrock-search/bedrock-search ServiceAccount.
+  irsaRoleArn: "arn:aws:iam::867344450900:role/BedrockSearchIRSARole"
 
   # search → AgentCore Web Search Tool via a Gateway MCP endpoint (create with
   # scripts/setup_aws.sh, then set gatewayUrl here).
@@ -35,6 +35,17 @@ bedrockSearch:
     sessionTimeoutSec: 120
     settleSeconds: 4
     maxRetries: 1
+
+  # browser → optional stateful automation tool. Enabled here for the testing
+  # phase; set enabled: false to drop the `browser` tool entirely.
+  browser:
+    enabled: true
+    region: us-east-1
+    browserIdentifier: aws.browser.v1
+    maxSessions: 5
+    sessionTimeoutSec: 3600
+    idleTimeoutSec: 300
+    navTimeoutSec: 30
 
   # Fixed Bearer-token list. Clients authenticate with:
   #   Authorization: Bearer <one-of-these>

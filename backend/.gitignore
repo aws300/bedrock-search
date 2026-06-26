@@ -1,5 +1,6 @@
 *.test
 *.out
 coverage.txt
+# built binaries (anchored so they don't match the cmd/server/ source dir)
 /bedrock-search
-server
+/server

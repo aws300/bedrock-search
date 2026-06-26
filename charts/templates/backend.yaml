@@ -23,6 +23,14 @@ stringData:
       sessionTimeoutSec: {{ $bs.fetch.sessionTimeoutSec | default 120 }}
       settleSeconds: {{ $bs.fetch.settleSeconds | default 4 }}
       maxRetries: {{ $bs.fetch.maxRetries | default 1 }}
+    browser:
+      enabled: {{ $bs.browser.enabled | default false }}
+      region: {{ $bs.browser.region | default "us-east-1" | quote }}
+      browserIdentifier: {{ $bs.browser.browserIdentifier | default "aws.browser.v1" | quote }}
+      maxSessions: {{ $bs.browser.maxSessions | default 5 }}
+      sessionTimeoutSec: {{ $bs.browser.sessionTimeoutSec | default 3600 }}
+      idleTimeoutSec: {{ $bs.browser.idleTimeoutSec | default 300 }}
+      navTimeoutSec: {{ $bs.browser.navTimeoutSec | default 30 }}
     auth:
       tokens:
       {{- range $bs.auth.tokens }}

@@ -21,6 +21,17 @@ fetch:
   settleSeconds: 4
   maxRetries: 1
 
+# Optional stateful browser-automation tool. Disabled by default; enable to add
+# the `browser` MCP tool (init_session/navigate/click/.../execute_cdp).
+browser:
+  enabled: false
+  region: "us-east-1"
+  browserIdentifier: "aws.browser.v1"
+  maxSessions: 5
+  sessionTimeoutSec: 3600
+  idleTimeoutSec: 300
+  navTimeoutSec: 30
+
 auth:
   # Fixed list of accepted Bearer tokens (rendered from Helm values into a
   # Secret in the cluster). Clients send: Authorization: Bearer <one-of-these>
