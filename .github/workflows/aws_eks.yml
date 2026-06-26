@@ -8,7 +8,8 @@ on:
       - v*
 
 # Configure these as repository variables (Settings → Secrets and variables →
-# Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER.
+# Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER, MCP_HOST,
+# IRSA_ROLE_ARN, SEARCH_GATEWAY_URL. Secret: MCP_TOKENS.
 env:
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
   AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
@@ -55,6 +56,8 @@ jobs:
       env:
         IMAGE_REPO: ghcr.io/${{ github.repository }}
         MCP_HOST: ${{ vars.MCP_HOST }}
+        IRSA_ROLE_ARN: ${{ vars.IRSA_ROLE_ARN }}
+        SEARCH_GATEWAY_URL: ${{ vars.SEARCH_GATEWAY_URL }}
         MCP_TOKENS: ${{ secrets.MCP_TOKENS }}
       run: |
         scripts/render-values.sh > "${GITHUB_WORKSPACE}/secret-values.yaml"
