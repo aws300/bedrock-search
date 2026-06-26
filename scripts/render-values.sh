@@ -6,7 +6,7 @@
 #
 # Inputs (env):
 #   IMAGE_REPO          required  container image repository (no tag)
-#   MCP_HOST            optional  public host; emitted only when set
+#   HOST                optional  public host; emitted only when set
 #   IRSA_ROLE_ARN       optional  IAM role ARN for the pod's ServiceAccount (IRSA)
 #   SEARCH_GATEWAY_URL  optional  AgentCore Gateway MCP endpoint for `search`
 #   MCP_TOKENS          optional  comma-separated Bearer tokens -> YAML list
@@ -24,8 +24,8 @@ set -euo pipefail
   echo "bedrockSearch:"
   echo "  image:"
   echo "    repository: \"${IMAGE_REPO}\""
-  if [ -n "${MCP_HOST:-}" ]; then
-    echo "  host: \"${MCP_HOST}\""
+  if [ -n "${HOST:-}" ]; then
+    echo "  host: \"${HOST}\""
   fi
   if [ -n "${IRSA_ROLE_ARN:-}" ]; then
     echo "  irsaRoleArn: \"${IRSA_ROLE_ARN}\""

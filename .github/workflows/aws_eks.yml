@@ -11,7 +11,7 @@ on:
 # ever references env.* — one place to see what this workflow needs and to
 # migrate it. Configure as repository variables (Settings → Secrets and
 # variables → Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER,
-# MCP_HOST, IRSA_ROLE_ARN, SEARCH_GATEWAY_URL. Secret: MCP_TOKENS (kept at the
+# HOST, IRSA_ROLE_ARN, SEARCH_GATEWAY_URL. Secret: MCP_TOKENS (kept at the
 # step that uses it, since secrets aren't repo variables).
 env:
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -22,7 +22,7 @@ env:
   # The following four are consumed by scripts/render-values.sh (via the env of
   # the "Render deploy values file" step), not referenced directly in this YAML.
   IMAGE_REPO: ghcr.io/${{ github.repository }}
-  MCP_HOST: ${{ vars.MCP_HOST }}
+  HOST: ${{ vars.HOST }}
   IRSA_ROLE_ARN: ${{ vars.IRSA_ROLE_ARN }}
   SEARCH_GATEWAY_URL: ${{ vars.SEARCH_GATEWAY_URL }}
 
