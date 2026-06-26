@@ -1,7 +1,7 @@
 name: Build and publish to GHCR
 
 # On every push to main:
-#   1. Build the backend image (arm64) and push to ghcr.io
+#   1. Build the backend image (amd64 + arm64) and push to ghcr.io
 #   2. Package the Helm chart and push to ghcr.io as an OCI artifact
 
 on:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   image:
-    name: Build & push backend image (arm64)
+    name: Build & push backend image (amd64 + arm64)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: backend
-          platforms: linux/arm64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ env.IMAGE_BASE }}:backend
           cache-from: type=gha,scope=backend
