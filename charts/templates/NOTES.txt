@@ -1,0 +1,30 @@
+bedrock-search has been deployed.
+
+  Namespace:   {{ .Release.Namespace }}
+  MCP path:    {{ .Values.bedrockSearch.mcpPath | default "/mcp" }}
+  Public host: https://{{ .Values.bedrockSearch.host }}{{ .Values.bedrockSearch.mcpPath | default "/mcp" }}
+  Browser tool: {{ if .Values.bedrockSearch.browser.enabled }}ENABLED{{ else }}disabled{{ end }}
+
+{{- if not .Values.bedrockSearch.auth.tokens }}
+
+  WARNING: no auth.tokens configured — the /mcp endpoint is OPEN.
+  Set tokens at deploy time, e.g.:
+    --set 'bedrockSearch.auth.tokens={REPLACE_TOKEN_1,REPLACE_TOKEN_2}'
+{{- end }}
+
+{{- if not .Values.bedrockSearch.search.gatewayUrl }}
+
+  WARNING: bedrockSearch.search.gatewayUrl is empty — the `search` tool will
+  fail. Create the AgentCore Gateway with scripts/setup_aws.sh and set it.
+{{- end }}
+
+Quick check (from a machine that can reach the host):
+
+  curl -sS -X POST "https://{{ .Values.bedrockSearch.host }}{{ .Values.bedrockSearch.mcpPath | default "/mcp" }}" \
+    -H "Authorization: Bearer <your-token>" \
+    -H "Content-Type: application/json" \
+    -H "Accept: application/json, text/event-stream" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+Watch rollout:
+  kubectl rollout status deploy/bedrock-search -n {{ .Release.Namespace }}

@@ -1,46 +1,59 @@
 {{- $bs := .Values.bedrockSearch }}
 {{- $image := printf "%s:%s" $bs.image.repository $bs.image.tag }}
+{{- /* Render the backend config once so we can both ship it and checksum it. */}}
+{{- $config := printf `apis:
+  httpAddr: ":8080"
+  metricsAddr: ":9090"
+mcpPath: %q
+search:
+  gatewayUrl: %q
+  region: %q
+fetch:
+  region: %q
+  browserIdentifier: %q
+  maxConcurrent: %d
+  sessionTimeoutSec: %d
+  settleSeconds: %d
+  maxRetries: %d
+browser:
+  enabled: %v
+  region: %q
+  browserIdentifier: %q
+  maxSessions: %d
+  sessionTimeoutSec: %d
+  idleTimeoutSec: %d
+  navTimeoutSec: %d
+auth:
+  tokens:%s`
+  ($bs.mcpPath | default "/mcp")
+  ($bs.search.gatewayUrl) ($bs.search.region | default "us-east-1")
+  ($bs.fetch.region | default "us-east-1") ($bs.fetch.browserIdentifier | default "aws.browser.v1")
+  (int ($bs.fetch.maxConcurrent | default 3)) (int ($bs.fetch.sessionTimeoutSec | default 120))
+  (int ($bs.fetch.settleSeconds | default 4)) (int ($bs.fetch.maxRetries | default 1))
+  ($bs.browser.enabled | default false)
+  ($bs.browser.region | default "us-east-1") ($bs.browser.browserIdentifier | default "aws.browser.v1")
+  (int ($bs.browser.maxSessions | default 5)) (int ($bs.browser.sessionTimeoutSec | default 3600))
+  (int ($bs.browser.idleTimeoutSec | default 300)) (int ($bs.browser.navTimeoutSec | default 30))
+  (include "bedrock-search.tokens" .) -}}
 # Backend config carries the Bearer-token list, so it ships as a Secret and is
 # mounted over the image's configs/config.yaml.
 apiVersion: v1
 kind: Secret
 metadata:
   name: bedrock-search-config
+  labels:
+    app: bedrock-search
 type: Opaque
 stringData:
   config.yaml: |
-    apis:
-      httpAddr: ":8080"
-      metricsAddr: ":9090"
-    mcpPath: {{ $bs.mcpPath | default "/mcp" | quote }}
-    search:
-      gatewayUrl: {{ $bs.search.gatewayUrl | quote }}
-      region: {{ $bs.search.region | default "us-east-1" | quote }}
-    fetch:
-      region: {{ $bs.fetch.region | default "us-east-1" | quote }}
-      browserIdentifier: {{ $bs.fetch.browserIdentifier | default "aws.browser.v1" | quote }}
-      maxConcurrent: {{ $bs.fetch.maxConcurrent | default 3 }}
-      sessionTimeoutSec: {{ $bs.fetch.sessionTimeoutSec | default 120 }}
-      settleSeconds: {{ $bs.fetch.settleSeconds | default 4 }}
-      maxRetries: {{ $bs.fetch.maxRetries | default 1 }}
-    browser:
-      enabled: {{ $bs.browser.enabled | default false }}
-      region: {{ $bs.browser.region | default "us-east-1" | quote }}
-      browserIdentifier: {{ $bs.browser.browserIdentifier | default "aws.browser.v1" | quote }}
-      maxSessions: {{ $bs.browser.maxSessions | default 5 }}
-      sessionTimeoutSec: {{ $bs.browser.sessionTimeoutSec | default 3600 }}
-      idleTimeoutSec: {{ $bs.browser.idleTimeoutSec | default 300 }}
-      navTimeoutSec: {{ $bs.browser.navTimeoutSec | default 30 }}
-    auth:
-      tokens:
-      {{- range $bs.auth.tokens }}
-        - {{ . | quote }}
-      {{- end }}
+{{ $config | indent 4 }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: bedrock-search
+  labels:
+    app: bedrock-search
 spec:
   selector:
     app: bedrock-search
@@ -48,6 +61,9 @@ spec:
     - name: http
       port: 8080
       targetPort: 8080
+    - name: metrics
+      port: 9090
+      targetPort: 9090
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -63,7 +79,7 @@ spec:
       labels:
         app: bedrock-search
       annotations:
-        checksum/config: {{ toYaml $bs.auth.tokens | sha256sum }}
+        checksum/config: {{ $config | sha256sum }}
     spec:
       {{- if $bs.imagePullSecretName }}
       imagePullSecrets:
