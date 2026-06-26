@@ -13,6 +13,8 @@ env:
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
   AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
   EKS_CLUSTER: ${{ vars.EKS_CLUSTER }}
+  # The app name doubles as the k8s namespace and the GHCR image name.
+  APP: ${{ github.event.repository.name }}
 
 permissions:
   contents: read
@@ -40,7 +42,7 @@ jobs:
     - name: Ensure namespace
       run: |
         aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}"
-        kubectl create namespace bedrock-search --dry-run=client -o yaml | kubectl apply -f -
+        kubectl create namespace "${APP}" --dry-run=client -o yaml | kubectl apply -f -
 
     # Render the MCP bearer tokens (a comma-separated GitHub Secret) into a Helm
     # values file as a proper YAML list. Kept out of the repo: the tokens never
@@ -60,7 +62,7 @@ jobs:
         {
           echo "bedrockSearch:"
           echo "  image:"
-          echo "    repository: \"ghcr.io/${OWNER}/bedrock-search\""
+          echo "    repository: \"ghcr.io/${OWNER}/${APP}\""
           if [ -n "${MCP_HOST}" ]; then
             echo "  host: \"${MCP_HOST}\""
           fi
@@ -81,5 +83,5 @@ jobs:
         cluster-name: ${{ env.EKS_CLUSTER }}
         chart-path: charts/
         config-files: secret-values.yaml
-        namespace: bedrock-search
+        namespace: ${{ env.APP }}
         name: app
