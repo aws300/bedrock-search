@@ -49,11 +49,31 @@ jobs:
           --docker-password='${{ secrets.GITHUB_TOKEN }}' \
           --dry-run=client -o yaml | kubectl apply -f -
 
+    # Render the MCP bearer tokens (a comma-separated GitHub Secret) into a Helm
+    # values file as a proper YAML list. Kept out of the repo: the tokens never
+    # touch git, only the runner's ephemeral filesystem + the in-cluster Secret.
+    - name: Render token values file
+      env:
+        MCP_TOKENS: ${{ secrets.MCP_TOKENS }}
+      run: |
+        {
+          echo "bedrockSearch:"
+          echo "  auth:"
+          echo "    tokens:"
+          IFS=',' read -ra TOKS <<< "${MCP_TOKENS}"
+          for t in "${TOKS[@]}"; do
+            t="$(echo "$t" | xargs)"   # trim whitespace
+            [ -n "$t" ] && echo "      - \"${t}\""
+          done
+        } > /tmp/secret-values.yaml
+        echo "rendered $(grep -c '      - ' /tmp/secret-values.yaml) token(s)"
+
     - name: Deploy Helm to Amazon EKS
       uses: bitovi/github-actions-deploy-eks-helm@v1.2.12
       with:
         aws-region: ${{ env.AWS_REGION }}
         cluster-name: ${{ env.EKS_CLUSTER }}
         chart-path: charts/
+        config-files: /tmp/secret-values.yaml
         namespace: bedrock-search
         name: app
