@@ -2,7 +2,7 @@
 
 大语言模型的知识停留在训练截止时刻——它答不出「今天的新闻」「一小时前发布的版本」。
 本文带你用 **Amazon Bedrock AgentCore** 的托管能力,为任意支持 **MCP(Model Context
-Protocol)** 的 Agent(Claude Code、Cline、Cursor 或你自研的 Agent)接入两项能力:
+Protocol)** 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接入两项能力:
 
 - **联网搜索**:基于 Amazon 互联网搜索引擎 + 知识图谱,返回结构化、带出处的实时结果;
 - **网页浏览**:用托管的无头浏览器读取任意 URL 的正文,甚至完成自动化操作。
