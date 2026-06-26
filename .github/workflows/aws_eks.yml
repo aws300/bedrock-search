@@ -44,36 +44,20 @@ jobs:
         aws eks update-kubeconfig --name "${EKS_CLUSTER}" --region "${AWS_REGION}"
         kubectl create namespace "${APP}" --dry-run=client -o yaml | kubectl apply -f -
 
-    # Render the MCP bearer tokens (a comma-separated GitHub Secret) into a Helm
-    # values file as a proper YAML list. Kept out of the repo: the tokens never
-    # touch git, only the runner's ephemeral filesystem + the in-cluster Secret.
+    # Render deploy-time overrides (image repo, public host, MCP bearer tokens)
+    # into a values file. The chart's value structure lives in the rendering
+    # script next to the chart, not in this workflow. Tokens never touch git —
+    # only the runner's ephemeral filesystem + the in-cluster Secret.
     # Write the file INTO the workspace ($GITHUB_WORKSPACE): the deploy action
     # runs in a Docker container that only mounts the workspace, so a path under
     # /tmp on the runner host would not be visible inside it.
-    # Render deploy-time overrides into a values file: the real image repository
-    # (values.yaml ships a generic <your-org> placeholder for public release),
-    # the public host, and the MCP bearer tokens (from the GitHub Secret).
     - name: Render deploy values file
       env:
-        MCP_TOKENS: ${{ secrets.MCP_TOKENS }}
-        OWNER: ${{ github.repository_owner }}
+        IMAGE_REPO: ghcr.io/${{ github.repository }}
         MCP_HOST: ${{ vars.MCP_HOST }}
+        MCP_TOKENS: ${{ secrets.MCP_TOKENS }}
       run: |
-        {
-          echo "bedrockSearch:"
-          echo "  image:"
-          echo "    repository: \"ghcr.io/${OWNER}/${APP}\""
-          if [ -n "${MCP_HOST}" ]; then
-            echo "  host: \"${MCP_HOST}\""
-          fi
-          echo "  auth:"
-          echo "    tokens:"
-          IFS=',' read -ra TOKS <<< "${MCP_TOKENS}"
-          for t in "${TOKS[@]}"; do
-            t="$(echo "$t" | xargs)"   # trim whitespace
-            [ -n "$t" ] && echo "      - \"${t}\""
-          done
-        } > "${GITHUB_WORKSPACE}/secret-values.yaml"
+        scripts/render-values.sh > "${GITHUB_WORKSPACE}/secret-values.yaml"
         echo "rendered $(grep -c '      - ' "${GITHUB_WORKSPACE}/secret-values.yaml") token(s)"
 
     - name: Deploy Helm to Amazon EKS
