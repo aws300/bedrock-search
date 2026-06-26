@@ -17,7 +17,7 @@ on:
 # migrate it. Configure as repository variables (Settings → Secrets and
 # variables → Actions → Variables): AWS_ACCOUNT_ID, AWS_REGION, EKS_CLUSTER.
 env:
-  IMAGE_BASE: ghcr.io/${{ github.repository }}
+  IMAGE_REPO: ghcr.io/${{ github.repository }}
   # App name = repo name; doubles as k8s namespace + deployment name.
   APP: ${{ github.event.repository.name }}
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -55,7 +55,7 @@ jobs:
           context: backend
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ env.IMAGE_BASE }}:backend
+          tags: ${{ env.IMAGE_REPO }}:backend
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 

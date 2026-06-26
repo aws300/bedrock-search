@@ -19,6 +19,8 @@ env:
   EKS_CLUSTER: ${{ vars.EKS_CLUSTER }}
   # The app name doubles as the k8s namespace and the GHCR image name.
   APP: ${{ github.event.repository.name }}
+  # The following four are consumed by scripts/render-values.sh (via the env of
+  # the "Render deploy values file" step), not referenced directly in this YAML.
   IMAGE_REPO: ghcr.io/${{ github.repository }}
   MCP_HOST: ${{ vars.MCP_HOST }}
   IRSA_ROLE_ARN: ${{ vars.IRSA_ROLE_ARN }}
