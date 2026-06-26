@@ -1,0 +1,263 @@
+# 利用 AWS AgentCore 快速为您的 Agent 接入联网搜索和网页浏览
+
+大语言模型的知识停留在训练截止时刻——它答不出「今天的新闻」「一小时前发布的版本」。
+本文带你用 **Amazon Bedrock AgentCore** 的托管能力,为任意支持 **MCP(Model Context
+Protocol)** 的 Agent(Claude Code、Cline、Cursor 或你自研的 Agent)接入两项能力:
+
+- **联网搜索**:基于 Amazon 自建的网页索引 + 知识图谱,返回结构化、带出处的实时结果;
+- **网页浏览**:用托管的无头浏览器读取任意 URL 的正文。
+
+整套服务以一个标准 MCP 端点对外提供,**部署只需两步,客户端接入只需几行配置**。
+
+---
+
+## 第一章:先看最终效果
+
+假设服务已经部署在 `https://your-host.example.com/mcp`(下一章给出部署命令),你的
+Agent 接入它只需要一段配置。
+
+### 在 MCP 客户端中接入
+
+把下面这段加入客户端的 MCP 配置文件(例如 `mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "web": {
+      "type": "http",
+      "url": "https://your-host.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_TOKEN"
+      }
+    }
+  }
+}
+```
+
+如果你用的是 Claude Code,一行命令即可添加:
+
+```bash
+claude mcp add --transport http web https://your-host.example.com/mcp \
+  --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+接入后,Agent 会多出两个工具:`web_search`(联网搜索)和 `web_fetch`(网页读取)。
+
+### 直接对你的 Agent 说话
+
+接好之后无需任何额外操作,直接用自然语言提问即可。例如:
+
+> **Prompt:**「帮我搜索 2026 年最新的 AI Agent 框架,并对比它们的优缺点。」
+
+Agent 会自动调用 `web_search` 拿到实时结果并归纳。再比如:
+
+> **Prompt:**「读取 https://example.com/blog/whats-new 这篇文章,用三句话总结要点。」
+
+Agent 会调用 `web_fetch` 抓取该网页正文后总结。
+
+> **Prompt:**「先搜索 Kubernetes Gateway API 的最新进展,再打开官方文档页确认 v1.5
+> 的稳定特性。」
+
+这种「搜索 + 读取」的组合,正是让 Agent 给出有出处、可核实答案的关键。
+
+就这么简单——**读者侧只需配置一个 URL 和一个 Token**。下一章告诉你如何把这个服务部署
+出来。
+
+---
+
+## 第二章:两步部署到你自己的 AWS
+
+前提:你已经有一个 **Amazon EKS 集群**,并安装了入口网关。
+> 注:本文的入口路由基于 Envoy Gateway;若你用其他 Ingress,替换路由资源即可。
+
+本章所有命令都可直接复制运行,**不依赖任何本地代码或文件**。
+
+### 第一步:用 AWS CLI 初始化 AgentCore 与权限
+
+**1)创建 AgentCore Gateway 并接入托管的 Web Search 工具。** 联网搜索能力通过一个
+AgentCore Gateway 暴露;网页浏览用的是内置浏览器,无需任何创建。
+
+```bash
+REGION=us-east-1
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+
+# 1. 创建 Gateway 执行角色(供 AgentCore 调用托管连接器)
+aws iam create-role --role-name BedrockSearchGatewayRole \
+  --assume-role-policy-document '{
+    "Version":"2012-10-17",
+    "Statement":[{"Effect":"Allow",
+      "Principal":{"Service":"bedrock-agentcore.amazonaws.com"},
+      "Action":"sts:AssumeRole"}]}'
+
+aws iam put-role-policy --role-name BedrockSearchGatewayRole \
+  --policy-name websearch --policy-document "{
+    \"Version\":\"2012-10-17\",
+    \"Statement\":[
+      {\"Effect\":\"Allow\",\"Action\":\"bedrock-agentcore:InvokeGateway\",
+       \"Resource\":\"arn:aws:bedrock-agentcore:${REGION}:${ACCOUNT}:gateway/*\"},
+      {\"Effect\":\"Allow\",\"Action\":\"bedrock-agentcore:InvokeWebSearch\",
+       \"Resource\":\"arn:aws:bedrock-agentcore:${REGION}:aws:tool/web-search.v1\"}]}"
+
+# 2. 创建 MCP 协议、IAM 鉴权的 Gateway
+GW_ID=$(aws bedrock-agentcore-control create-gateway \
+  --region "$REGION" --name bedrock-search-gw \
+  --role-arn "arn:aws:iam::${ACCOUNT}:role/BedrockSearchGatewayRole" \
+  --protocol-type MCP --authorizer-type AWS_IAM \
+  --query 'gatewayId' --output text)
+
+# 3. 在 Gateway 上挂载托管的 web-search 连接器
+aws bedrock-agentcore-control create-gateway-target \
+  --region "$REGION" --gateway-identifier "$GW_ID" --name web-search \
+  --target-configuration '{"mcp":{"connector":{"source":{"connectorId":"web-search"},
+    "configurations":[{"name":"WebSearch","parameterValues":{}}]}}}' \
+  --credential-provider-configurations '[{"credentialProviderType":"GATEWAY_IAM_ROLE"}]'
+
+# 记下 Gateway 的 MCP 地址(部署时要用)
+aws bedrock-agentcore-control get-gateway --region "$REGION" \
+  --gateway-identifier "$GW_ID" --query 'gatewayUrl' --output text
+```
+
+**2)创建 IRSA 角色,让 EKS Pod 以最小权限访问 AgentCore。** 下面的命令用集群的 OIDC
+Provider 绑定到服务的 ServiceAccount,**全程仅用 AWS CLI,不引入任何文件**:
+
+```bash
+CLUSTER=<你的EKS集群名>; CLUSTER_REGION=<集群区域>; GW_REGION=us-east-1
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+OIDC=$(aws eks describe-cluster --name "$CLUSTER" --region "$CLUSTER_REGION" \
+  --query 'cluster.identity.oidc.issuer' --output text | sed 's~https://~~')
+
+# 信任策略:仅允许 bedrock-search 命名空间下的同名 ServiceAccount 假设此角色
+aws iam create-role --role-name BedrockSearchIRSARole \
+  --assume-role-policy-document "{
+    \"Version\":\"2012-10-17\",
+    \"Statement\":[{\"Effect\":\"Allow\",
+      \"Principal\":{\"Federated\":\"arn:aws:iam::${ACCOUNT}:oidc-provider/${OIDC}\"},
+      \"Action\":\"sts:AssumeRoleWithWebIdentity\",
+      \"Condition\":{\"StringEquals\":{
+        \"${OIDC}:aud\":\"sts.amazonaws.com\",
+        \"${OIDC}:sub\":\"system:serviceaccount:bedrock-search:bedrock-search\"}}}]}"
+
+# 权限:仅浏览器会话 + 调用 Gateway
+aws iam put-role-policy --role-name BedrockSearchIRSARole \
+  --policy-name bedrock-search --policy-document "{
+    \"Version\":\"2012-10-17\",
+    \"Statement\":[
+      {\"Effect\":\"Allow\",\"Action\":[
+        \"bedrock-agentcore:StartBrowserSession\",\"bedrock-agentcore:StopBrowserSession\",
+        \"bedrock-agentcore:GetBrowserSession\",\"bedrock-agentcore:ListBrowserSessions\",
+        \"bedrock-agentcore:UpdateBrowserStream\",
+        \"bedrock-agentcore:ConnectBrowserAutomationStream\",
+        \"bedrock-agentcore:ConnectBrowserLiveViewStream\"],\"Resource\":\"*\"},
+      {\"Effect\":\"Allow\",\"Action\":\"bedrock-agentcore:InvokeGateway\",
+       \"Resource\":\"arn:aws:bedrock-agentcore:${GW_REGION}:${ACCOUNT}:gateway/*\"}]}"
+
+echo "IRSA 角色:arn:aws:iam::${ACCOUNT}:role/BedrockSearchIRSARole"
+```
+
+### 第二步:用 Helm 一键部署到 EKS
+
+服务的 Helm Chart 已公开发布,任何人都可以直接安装,**无需克隆任何仓库**。把上两步得到
+的 Gateway 地址、IRSA 角色 ARN,以及你自定义的访问 Token 填入即可:
+
+```bash
+helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
+  --version 0.1.0 \
+  --namespace bedrock-search --create-namespace \
+  --set-string bedrockSearch.host=your-host.example.com \
+  --set-string bedrockSearch.search.gatewayUrl="<上一步的 Gateway MCP 地址>" \
+  --set-string bedrockSearch.irsaRoleArn="arn:aws:iam::<账户ID>:role/BedrockSearchIRSARole" \
+  --set 'bedrockSearch.auth.tokens={YOUR_TOKEN}'
+```
+
+部署完成后,服务即在 `https://your-host.example.com/mcp` 提供 MCP 端点。回到第一章把这个
+地址和 Token 填进客户端配置,你的 Agent 就具备联网搜索与网页浏览能力了。
+
+> 生成一个强 Token:`openssl rand -hex 32`。请勿使用示例值。
+
+---
+
+## 第三章:为什么用 AWS AgentCore 的托管工具
+
+很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质
+不同。
+
+### Web Search 工具:Amazon 自营的搜索栈
+
+```mermaid
+flowchart LR
+    A["你的 Agent"] -->|MCP| GW["AgentCore Gateway"]
+    GW --> WS["Web Search Tool"]
+    WS --> IDX["Amazon 自建网页索引<br/>(数百亿文档)"]
+    WS --> KG["知识图谱"]
+    WS --> EX["语义片段抽取"]
+```
+
+它的优势体现在四个方面:
+
+- **自建索引,覆盖广**:由 Amazon 自己构建并运营的网页索引,覆盖数百亿文档,长尾问题
+  也能命中,而不只是搜到最热门的页面。
+- **持续更新,够新鲜**:索引持续刷新,新内容数分钟内即可反映。问「今天发生了什么」,
+  返回的就是今天的事。
+- **知识图谱兜底事实**:对「谁担任某职位」「某公司何时成立」这类事实性问题,用知识图谱
+  给出高置信答案,减少模型仅凭网页片段拼凑导致的事实漂移。
+- **面向模型上下文的语义抽取**:返回与查询相关的语义片段,而不是整页 HTML——每个 token
+  的信息密度更高,引用更精准。
+
+此外,**查询全程在 AWS 内部完成**,不发往第三方搜索引擎,对有数据出境合规要求的团队是
+一项关键优势。
+
+### Browser 工具:托管的隔离浏览器沙箱
+
+```mermaid
+flowchart LR
+    A["你的 Agent"] -->|MCP| SVC["MCP 服务"]
+    SVC --> BT["AgentCore Browser Tool"]
+    BT --> CH["托管无头 Chrome<br/>(会话隔离 / 自动回收)"]
+    CH --> WEB["目标网页<br/>(含 JS 动态渲染)"]
+```
+
+纯搜索工具只能给出网页摘要;**读取某个指定 URL 的完整正文,需要一个真正的浏览器**。
+AgentCore Browser Tool 的优势:
+
+- **托管、零运维**:无需自己维护浏览器集群,会话由 AWS 托管并自动回收。
+- **会话隔离、可观测**:每个会话在隔离的容器化环境中运行,具备 CloudTrail 审计与会话
+  回放能力。
+- **能处理动态页面**:真实 Chrome 内核可执行 JavaScript,能读取需要渲染的现代网页,而
+  不仅仅是静态 HTML。
+
+两者结合,Agent 就拥有了「先用 Amazon 索引搜索、再用真实浏览器精读」的完整闭环。
+
+---
+
+## 第四章:成本
+
+这套方案的成本结构很清晰:
+
+- **不额外消耗大模型 token**:搜索与网页读取都是对 AgentCore 的直接调用,请求路径上没有
+  额外的 LLM 推理,你只为底层 AgentCore 的搜索与浏览器会话用量付费。
+- **按用量计费**:Web Search 按查询计费;Browser Tool 按浏览器会话时长计费。服务内置了
+  浏览器会话的空闲回收与并发上限,避免会话被遗忘而持续计费。
+- **基础设施轻量**:服务本身是一个无状态适配层,在 EKS 上占用很小(默认请求约
+  0.1 vCPU / 128Mi)。
+
+实际费用以 AWS 官方定价为准,建议在测试阶段用 Cost Explorer 观察 AgentCore 的实际用量。
+
+---
+
+## 第五章:小结
+
+借助 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具,我们用一个标准 MCP
+端点,就为任意 Agent 提供了实时联网搜索与网页浏览能力,而且:
+
+- **接入极简**——客户端只需一个 URL 加一个 Token;
+- **部署极简**——AWS CLI 初始化 + 一条 `helm install` 即可上线;
+- **数据不出 AWS、结果更准、不额外消耗模型 token**。
+
+无论你是在构建客服 Agent、研究助手,还是竞品监控工具,这都是一种低门槛、可快速落地的
+联网增强方案。现在就在你自己的 AWS 账户上动手试试吧。
+
+---
+
+*（可选）本文配套的开源实现、Helm Chart 与部署脚本见
+[github.com/aws300/bedrock-search](https://github.com/aws300/bedrock-search)。文中涉及的
+区域可用性与 API 形态请以 AWS 官方文档为准。*

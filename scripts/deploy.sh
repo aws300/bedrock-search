@@ -124,7 +124,7 @@ deploy_lambda() {
 
     build_dir="$(mktemp -d)"; trap "rm -rf '$build_dir' 2>/dev/null || true" EXIT
     log "building Go binary (${LAMBDA_RUNTIME}/${LAMBDA_ARCH})..."
-    ( cd "$SCRIPT_DIR/lambda" && \
+    ( cd "$SCRIPT_DIR/aws/lambda" && \
       GOOS=linux GOARCH="$LAMBDA_ARCH" CGO_ENABLED=0 \
         go build -tags lambda.norpc -trimpath -ldflags="-s -w" -o "$build_dir/bootstrap" . ) \
       || fail "lambda build failed"

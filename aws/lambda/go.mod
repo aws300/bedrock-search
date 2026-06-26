@@ -38,4 +38,4 @@ require (
 	golang.org/x/sys v0.45.0 // indirect
 )
 
-replace github.com/aws300/bedrock-search/backend => ../backend
+replace github.com/aws300/bedrock-search/backend => ../../backend

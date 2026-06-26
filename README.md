@@ -105,7 +105,7 @@ sequenceDiagram
 ```
 backend/    Go service (the MCP server, engines, CDP client). See backend/README.md.
   pkg/app/  shared handler builder used by BOTH the server and the Lambda entry.
-lambda/     AWS Lambda entrypoint — reuses backend/pkg/app verbatim.
+aws/lambda/ AWS Lambda entrypoint — reuses backend/pkg/app verbatim.
 charts/     Helm chart: Deployment, Service, token Secret, HTTPRoute, ServiceAccount (IRSA).
 scripts/    setup_aws.sh (Gateway), setup_irsa.sh (IAM role), deploy.sh, mcp.json.
 .github/    CI: lint, build/publish image + chart, deploy to EKS.
