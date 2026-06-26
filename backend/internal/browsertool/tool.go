@@ -20,7 +20,25 @@ type Request struct {
 	Script    string          `json:"script,omitempty"     jsonschema:"JS expression for evaluate"`
 	Enable    bool            `json:"enable,omitempty"     jsonschema:"toggle for network_intercept"`
 	Method    string          `json:"method,omitempty"     jsonschema:"CDP method for execute_cdp"`
-	Params    json.RawMessage `json:"params,omitempty"     jsonschema:"CDP params (JSON) for execute_cdp / cookies array for set_cookies"`
+	// Params is an arbitrary JSON value. It is intentionally typed `any` rather
+	// than json.RawMessage: the latter is a []byte, which the JSON-Schema
+	// reflector renders as a byte-array schema (type ["null","array"] of
+	// integers). Strict MCP clients (e.g. opencode) reject that schema and drop
+	// the whole tool. `any` reflects to a permissive empty schema instead.
+	Params any `json:"params,omitempty"     jsonschema:"CDP params (JSON) for execute_cdp / cookies array for set_cookies"`
+}
+
+// rawParams re-encodes the arbitrary Params value back to json.RawMessage for
+// the action handlers (SetCookies / ExecuteCDP), which take raw JSON.
+func (r Request) rawParams() json.RawMessage {
+	if r.Params == nil {
+		return nil
+	}
+	b, err := json.Marshal(r.Params)
+	if err != nil {
+		return nil
+	}
+	return b
 }
 
 // Response is the unified output. Only the relevant fields are populated.
@@ -113,7 +131,7 @@ func (m *Manager) Handle(ctx context.Context, req Request) (*Response, error) {
 		}
 		return &Response{SessionID: s.ID, TabID: tabOrActive(s, req.TabID), OK: true, Cookies: ck}, nil
 	case "set_cookies":
-		return okOr(s, req.TabID, s.SetCookies(ctx, req.TabID, req.Params))
+		return okOr(s, req.TabID, s.SetCookies(ctx, req.TabID, req.rawParams()))
 	case "new_tab":
 		t, err := s.NewTab(ctx, req.URL)
 		if err != nil {
@@ -136,7 +154,7 @@ func (m *Manager) Handle(ctx context.Context, req Request) (*Response, error) {
 		}
 		return &Response{SessionID: s.ID, TabID: tabOrActive(s, req.TabID), OK: true, Requests: reqs}, nil
 	case "execute_cdp":
-		v, err := s.ExecuteCDP(ctx, req.TabID, req.Method, req.Params)
+		v, err := s.ExecuteCDP(ctx, req.TabID, req.Method, req.rawParams())
 		if err != nil {
 			return nil, err
 		}
