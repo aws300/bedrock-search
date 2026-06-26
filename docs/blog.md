@@ -218,6 +218,11 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具备联网搜索与网页浏览能力了。
 
 > 生成一个强 Token:`openssl rand -hex 32`。请勿使用示例值。
+>
+> 该 Helm Chart 与服务的全部源代码已在 GitHub 开源
+> ([github.com/aws300/bedrock-search](https://github.com/aws300/bedrock-search)),
+> 企业可基于它进行二次定制(如调整鉴权方式、资源规格、增删工具等)后,推送到自己的
+> 镜像仓库与 Chart 仓库再行部署。
 
 ---
 
@@ -303,6 +308,4 @@ AgentCore Browser Tool 的优势:
 
 ---
 
-*（可选）本文配套的开源实现、Helm Chart 与部署脚本见
-[github.com/aws300/bedrock-search](https://github.com/aws300/bedrock-search)。文中涉及的
-区域可用性与 API 形态请以 AWS 官方文档为准。*
+*文中涉及的区域可用性与 API 形态请以 AWS 官方文档为准。*
