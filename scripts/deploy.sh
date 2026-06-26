@@ -115,7 +115,7 @@ push_chart() {
     local version
     version="$(grep '^version:' "$chart_dir/Chart.yaml" | awk '{print $2}')"
     [[ -z "$version" ]] && fail "Could not read version from Chart.yaml"
-    local pkg_dir; pkg_dir="$(mktemp -d)"; trap 'rm -rf "$pkg_dir"' EXIT
+    local pkg_dir; pkg_dir="$(mktemp -d)"; trap "rm -rf '$pkg_dir' 2>/dev/null || true" EXIT
     helm package "$chart_dir" --destination "$pkg_dir" || fail "helm package failed"
     local pkg_file; pkg_file="$(ls "$pkg_dir"/*.tgz | head -1)"
     helm push "$pkg_file" "oci://${GHCR_REGISTRY}/${GHCR_OWNER}" || fail "helm push failed"
