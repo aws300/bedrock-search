@@ -4,14 +4,14 @@
 本文带你用 **Amazon Bedrock AgentCore** 的托管能力,为任意支持 **MCP(Model Context
 Protocol)** 的 Agent(Claude Code、Cline、Cursor 或你自研的 Agent)接入两项能力:
 
-- **联网搜索**:基于 Amazon 自建的网页索引 + 知识图谱,返回结构化、带出处的实时结果;
-- **网页浏览**:用托管的无头浏览器读取任意 URL 的正文。
+- **联网搜索**:基于 Amazon 互联网搜索引擎 + 知识图谱,返回结构化、带出处的实时结果;
+- **网页浏览**:用托管的无头浏览器读取任意 URL 的正文,甚至完成自动化操作。
 
 整套服务以一个标准 MCP 端点对外提供,**部署只需两步,客户端接入只需几行配置**。
 
 ---
 
-## 第一章:先看最终效果
+## 一、先看最终效果
 
 假设服务已经部署在 `https://your-host.example.com/mcp`(下一章给出部署命令),你的
 Agent 接入它只需要一段配置。
@@ -41,7 +41,27 @@ claude mcp add --transport http web https://your-host.example.com/mcp \
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
-接入后,Agent 会多出两个工具:`web_search`(联网搜索)和 `web_fetch`(网页读取)。
+接入后,Agent 会获得以下工具能力:
+
+| 工具 | 作用 | 典型场景 |
+|------|------|---------|
+| **`web_search`** | 联网搜索,返回结构化、带出处的实时结果 | 查最新资讯、行情、竞品动态、事实核查 |
+| **`web_fetch`** | 读取指定 URL 的正文(自动渲染动态网页) | 精读某篇文章、文档、产品页 |
+| **`web_browser`**(可选) | 完整的浏览器自动化 | 需要点击、填表、登录、多标签页、截图等交互流程 |
+
+其中 `web_browser` 是一个**有状态的浏览器操作工具**,支持的动作覆盖一次完整的浏览
+流程:
+
+- **会话管理**:`init_session`(开启会话)、`close`(关闭会话)
+- **页面导航**:`navigate`(打开网址)、`refresh`(刷新)、`back` / `forward`(前进后退)
+- **元素交互**:`click`(点击)、`type`(输入)、`press_key`(按键)、`evaluate`(执行脚本)
+- **内容提取**:`get_text`(取正文)、`get_html`(取 HTML)、`screenshot`(截图)、
+  `get_cookies`(读 Cookie)
+- **高级能力**:`set_cookies`、`new_tab` / `switch_tab` / `close_tab` / `list_tabs`
+  (多标签页)、`network_intercept`(网络拦截)、`execute_cdp`(底层浏览器协议直通)
+
+> 默认仅启用 `web_search` 和 `web_fetch` 这两个无状态工具,已能覆盖绝大多数「搜索 +
+> 读取」需求;需要复杂网页操作时再开启 `web_browser` 即可。
 
 ### 直接对你的 Agent 说话
 
@@ -65,7 +85,7 @@ Agent 会调用 `web_fetch` 抓取该网页正文后总结。
 
 ---
 
-## 第二章:两步部署到你自己的 AWS
+## 二、两步部署到你自己的 AWS
 
 前提:你已经有一个 **Amazon EKS 集群**,并安装了入口网关。
 > 注:本文的入口路由基于 Envoy Gateway;若你用其他 Ingress,替换路由资源即可。
@@ -169,33 +189,33 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   --set 'bedrockSearch.auth.tokens={YOUR_TOKEN}'
 ```
 
-部署完成后,服务即在 `https://your-host.example.com/mcp` 提供 MCP 端点。回到第一章把这个
-地址和 Token 填进客户端配置,你的 Agent 就具备联网搜索与网页浏览能力了。
+部署完成后,服务即在 `https://your-host.example.com/mcp` 提供 MCP 端点。把这个地址和
+Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具备联网搜索与网页浏览能力了。
 
 > 生成一个强 Token:`openssl rand -hex 32`。请勿使用示例值。
 
 ---
 
-## 第三章:为什么用 AWS AgentCore 的托管工具
+## 三、为什么用 AWS AgentCore 的托管工具
 
 很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质
 不同。
 
-### Web Search 工具:Amazon 自营的搜索栈
+### Web Search 工具:Amazon 自营的互联网搜索引擎
 
 ```mermaid
 flowchart LR
     A["你的 Agent"] -->|MCP| GW["AgentCore Gateway"]
     GW --> WS["Web Search Tool"]
-    WS --> IDX["Amazon 自建网页索引<br/>(数百亿文档)"]
+    WS --> IDX["Amazon 互联网搜索引擎<br/>(覆盖数百亿网页)"]
     WS --> KG["知识图谱"]
     WS --> EX["语义片段抽取"]
 ```
 
 它的优势体现在四个方面:
 
-- **自建索引,覆盖广**:由 Amazon 自己构建并运营的网页索引,覆盖数百亿文档,长尾问题
-  也能命中,而不只是搜到最热门的页面。
+- **覆盖广**:Amazon 自营的互联网搜索引擎,覆盖数百亿网页,长尾问题也能命中,而不只是
+  搜到最热门的页面。
 - **持续更新,够新鲜**:索引持续刷新,新内容数分钟内即可反映。问「今天发生了什么」,
   返回的就是今天的事。
 - **知识图谱兜底事实**:对「谁担任某职位」「某公司何时成立」这类事实性问题,用知识图谱
@@ -225,11 +245,11 @@ AgentCore Browser Tool 的优势:
 - **能处理动态页面**:真实 Chrome 内核可执行 JavaScript,能读取需要渲染的现代网页,而
   不仅仅是静态 HTML。
 
-两者结合,Agent 就拥有了「先用 Amazon 索引搜索、再用真实浏览器精读」的完整闭环。
+两者结合,Agent 就拥有了「先用 Amazon 搜索引擎检索、再用真实浏览器精读」的完整闭环。
 
 ---
 
-## 第四章:成本
+## 四、成本
 
 这套方案的成本结构很清晰:
 
@@ -244,7 +264,7 @@ AgentCore Browser Tool 的优势:
 
 ---
 
-## 第五章:小结
+## 五、小结
 
 借助 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具,我们用一个标准 MCP
 端点,就为任意 Agent 提供了实时联网搜索与网页浏览能力,而且:
