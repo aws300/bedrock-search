@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "web": {
+      "type": "http",
+      "url": "https://bedrock-search.nx.run/mcp",
+      "headers": {
+        "Authorization": "Bearer REDACTED_TOKEN"
+      }
+    }
+  }
+}

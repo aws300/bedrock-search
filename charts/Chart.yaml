@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bedrock-search
+description: Remote MCP server wrapping AWS Bedrock AgentCore Web Search + Browser tools
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

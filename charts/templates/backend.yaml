@@ -1,0 +1,97 @@
+{{- $bs := .Values.bedrockSearch }}
+{{- $image := printf "%s:%s" $bs.image.repository $bs.image.tag }}
+# Backend config carries the Bearer-token list, so it ships as a Secret and is
+# mounted over the image's configs/config.yaml.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bedrock-search-config
+type: Opaque
+stringData:
+  config.yaml: |
+    apis:
+      httpAddr: ":8080"
+      metricsAddr: ":9090"
+    mcpPath: {{ $bs.mcpPath | default "/mcp" | quote }}
+    search:
+      gatewayUrl: {{ $bs.search.gatewayUrl | quote }}
+      region: {{ $bs.search.region | default "us-east-1" | quote }}
+    fetch:
+      region: {{ $bs.fetch.region | default "us-east-1" | quote }}
+      browserIdentifier: {{ $bs.fetch.browserIdentifier | default "aws.browser.v1" | quote }}
+      maxConcurrent: {{ $bs.fetch.maxConcurrent | default 3 }}
+      sessionTimeoutSec: {{ $bs.fetch.sessionTimeoutSec | default 120 }}
+      settleSeconds: {{ $bs.fetch.settleSeconds | default 4 }}
+      maxRetries: {{ $bs.fetch.maxRetries | default 1 }}
+    auth:
+      tokens:
+      {{- range $bs.auth.tokens }}
+        - {{ . | quote }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bedrock-search
+spec:
+  selector:
+    app: bedrock-search
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bedrock-search
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bedrock-search
+  template:
+    metadata:
+      labels:
+        app: bedrock-search
+      annotations:
+        checksum/config: {{ toYaml $bs.auth.tokens | sha256sum }}
+    spec:
+      {{- if $bs.imagePullSecretName }}
+      imagePullSecrets:
+        - name: {{ $bs.imagePullSecretName }}
+      {{- end }}
+      {{- if $bs.irsaRoleArn }}
+      serviceAccountName: bedrock-search
+      {{- end }}
+      containers:
+        - name: bedrock-search
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ $bs.image.pullPolicy | default "Always" }}
+          ports:
+            - containerPort: 8080
+            - containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            {{- toYaml $bs.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /home/core/app/configs/config.yaml
+              subPath: config.yaml
+      volumes:
+        - name: config
+          secret:
+            secretName: bedrock-search-config

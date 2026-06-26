@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bedrock-search Helm Chart Values",
+  "type": "object",
+  "required": ["global", "bedrockSearch"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "required": ["gateway", "gatewayNamespace"],
+      "properties": {
+        "gateway": { "type": "string", "minLength": 1 },
+        "gatewayNamespace": { "type": "string", "minLength": 1 }
+      }
+    },
+    "bedrockSearch": {
+      "type": "object",
+      "required": ["host", "image", "search"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "host": { "type": "string", "minLength": 1 },
+        "mcpPath": { "type": "string" },
+        "irsaRoleArn": { "type": "string" },
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "tag": { "type": "string", "minLength": 1 },
+            "pullPolicy": { "type": "string" }
+          }
+        },
+        "imagePullSecretName": { "type": "string" },
+        "search": {
+          "type": "object",
+          "required": ["gatewayUrl"],
+          "properties": {
+            "gatewayUrl": { "type": "string", "minLength": 1 },
+            "region": { "type": "string" }
+          }
+        },
+        "fetch": {
+          "type": "object",
+          "properties": {
+            "region": { "type": "string" },
+            "browserIdentifier": { "type": "string" },
+            "maxConcurrent": { "type": "integer" },
+            "sessionTimeoutSec": { "type": "integer" },
+            "settleSeconds": { "type": "integer" },
+            "maxRetries": { "type": "integer" }
+          }
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "tokens": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "resources": { "type": "object" }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Go
+backend/vendor/
+backend/*.test
+backend/*.out
+backend/bedrock-search
+# Helm
+*.tgz
+# misc
+__pycache__/
+*.pyc
+.DS_Store

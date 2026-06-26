@@ -1,0 +1,37 @@
+{{- $bs := .Values.bedrockSearch }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: bedrock-search
+spec:
+  parentRefs:
+    - name: {{ $.Values.global.gateway }}
+      namespace: {{ $.Values.global.gatewayNamespace }}
+  hostnames:
+    - {{ $bs.host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $bs.mcpPath | default "/mcp" | quote }}
+      backendRefs:
+        - name: bedrock-search
+          port: 8080
+---
+# fetch can take several seconds (remote browser navigation); MCP Streamable
+# HTTP also keeps long-lived streams. Disable request timeout, raise idle.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: bedrock-search-streaming
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: bedrock-search
+  connection:
+    bufferLimit: 65536
+  timeout:
+    http:
+      requestTimeout: 0s
+      connectionIdleTimeout: 3600s
