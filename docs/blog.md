@@ -25,11 +25,14 @@ Protocol)** 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接�
 
 **AWS Bedrock AgentCore 用托管 + Serverless 的方式根治了这些问题:**
 
-- **Serverless 弹性**:搜索与浏览器会话由 AWS 按需供给、自动伸缩。1 个请求和 1 万个并发
-  请求,你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。
-- **稳定性更高**:浏览器会话隔离、自动回收、崩溃自愈由平台负责;搜索是 Amazon 自营的
-  托管引擎,不依赖随时可能变动的第三方转发。规模化并发下的稳定性远胜自建。
-- **托管即合规**:会话隔离、AWS CloudTrail 审计、查询不出 AWS,天然满足企业安全与合规要求。
+- **Serverless 弹性**:搜索与浏览器会话由 AWS 按需供给、自动伸缩。从 1 个请求到大规模并发,
+  你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。(注:单个 Browser 资源
+  默认有并发会话上限,超大并发需评估拆分多个 Browser 资源或申请提额,以官方 Service Quotas 为准。)
+- **稳定性更高**:浏览器会话隔离(每个会话运行在独立 microVM)、到期自动回收由平台负责;
+  搜索是 Amazon 自营的托管引擎,不依赖随时可能变动的第三方转发。规模化并发下的稳定性远胜自建。
+- **托管能力助力合规**:会话隔离、AWS CloudTrail 审计(记录控制面 API 调用)、查询不出 AWS,
+  显著降低企业安全与合规的审查负担。但在 AWS 责任共担模型下,IAM、数据治理与留存策略仍由你
+  自行负责——这些能力是「助力」合规,而非「自动满足」合规。
 
 一句话:**它把"让一个 Agent 能联网"的玩具脚本,变成了"让全公司的 Agent 都能稳定联网"
 的生产级基础设施。**
@@ -117,10 +120,19 @@ Agent 会调用 `web_fetch` 抓取该网页正文后总结。
 
 本章所有命令都可直接复制运行,**不依赖任何本地代码或文件**。
 
+> **版本要求**:AgentCore Web Search 工具与 Gateway 的 `connector` target 类型于 2026 年
+> 6 月 GA。请将 AWS CLI / boto3 升级到该日期之后的版本;较旧版本(如 aws-cli 2.34.x)本地
+> 服务模型尚不含 `connector` 类型,会在创建 target 时报参数校验失败。先 `aws --version`
+> 确认并升级。
+
 ### 第一步:用 AWS CLI 初始化 AgentCore 与权限
 
 **1)创建 AgentCore Gateway 并接入托管的 Web Search 工具。** 联网搜索能力通过一个
 AgentCore Gateway 暴露;网页浏览用的是内置浏览器,无需任何创建。
+
+> **区域说明**:Web Search 工具当前仅在 `us-east-1` 提供,因此 Gateway 与 Web Search target
+> 必须建在 `us-east-1`(下面命令的默认值已正确)。Browser 工具的可用区域更广(覆盖 AgentCore
+> 的多个区域),本文为简化统一放在 `us-east-1`。
 
 ```bash
 REGION=us-east-1
@@ -225,10 +237,9 @@ Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具�
 
 > 生成一个强 Token:`openssl rand -hex 32`。请勿使用示例值。
 >
-> 该 Helm Chart 与服务的全部源代码已在 GitHub 开源
-> ([github.com/aws300/bedrock-search](https://github.com/aws300/bedrock-search)),
-> 企业可基于它进行二次定制(如调整鉴权方式、资源规格、增删工具等)后,推送到自己的
-> 镜像仓库与 Chart 仓库再行部署。
+> 该 Helm Chart 与容器镜像已公开发布(`oci://ghcr.io/aws300/bedrock-search`),任何人都可
+> 匿名 `helm install` 直接安装,无需克隆任何仓库。企业可在此基础上二次定制(如调整鉴权方式、
+> 资源规格、增删工具等)后,推送到自己的镜像仓库与 Chart 仓库再行部署。
 
 ---
 
@@ -289,10 +300,13 @@ AgentCore Browser Tool 的优势:
 
 这套方案的成本结构很清晰:
 
-- **不额外消耗大模型 token**:搜索与网页读取都是对 AgentCore 的直接调用,请求路径上没有
-  额外的 LLM 推理,你只为底层 AgentCore 的搜索与浏览器会话用量付费。
-- **按用量计费**:Web Search 按查询计费;Browser Tool 按浏览器会话时长计费。服务内置了
-  浏览器会话的空闲回收与并发上限,避免会话被遗忘而持续计费。
+- **工具调用本身不额外消耗大模型 token**:搜索与网页读取这两个**动作**是对 AgentCore 的直接
+  调用,请求路径上没有额外的 LLM 推理。但要注意:Agent 决定「是否搜索、读哪个页面」通常仍由
+  模型推理驱动;且搜索结果与网页正文一旦回灌进对话上下文,会作为输入 token 被模型正常计费
+  (这往往是网页浏览场景里 token 的大头)。
+- **按用量计费**:Web Search 按查询次数计费;Browser Tool 按**活跃资源消耗**(vCPU·时 +
+  内存 GB·时,按秒计,空闲与 I/O 等待时间免费)计费,而非按会话挂起的墙钟时长。服务内置了
+  浏览器会话的空闲回收与并发上限,避免会话被遗忘而持续占用资源。
 - **基础设施轻量**:服务本身是一个无状态适配层,在 EKS 上占用很小(默认请求约
   0.1 vCPU / 128Mi)。
 
@@ -320,7 +334,6 @@ AgentCore Browser Tool 的优势:
 - [Amazon Bedrock AgentCore 开发者文档](https://docs.aws.amazon.com/bedrock-agentcore/)
 - [Model Context Protocol(MCP)官方规范](https://modelcontextprotocol.io/)
 - [Amazon EKS 用户指南:为服务账户配置 IAM 角色(IRSA)](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
-- [本文方案的开源仓库:bedrock-search(源码与 Helm Chart)](https://github.com/aws300/bedrock-search)
 
 ---
 
