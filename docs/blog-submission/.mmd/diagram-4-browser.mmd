@@ -1,0 +1,5 @@
+flowchart LR
+    A["你的 Agent"] -->|MCP| SVC["MCP 服务"]
+    SVC --> BT["AgentCore Browser Tool"]
+    BT --> CH["托管无头 Chrome<br/>(会话隔离 / 自动回收)"]
+    CH --> WEB["目标网页<br/>(含 JS 动态渲染)"]

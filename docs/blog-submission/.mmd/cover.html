@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 800px; height: 400px; overflow: hidden; }
+  body {
+    font-family: "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #0f1b2d 0%, #1a2942 55%, #232f3e 100%);
+    color: #fff; position: relative;
+  }
+  /* orange accent glow (AWS) */
+  .glow {
+    position: absolute; right: -120px; top: -120px;
+    width: 420px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,153,0,0.55) 0%, rgba(255,153,0,0) 70%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .wrap { position: relative; z-index: 2; padding: 48px 52px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { font-size: 16px; letter-spacing: 2px; color: #ff9900; font-weight: 700; text-transform: uppercase; }
+  .title { font-size: 42px; font-weight: 800; line-height: 1.28; max-width: 660px; }
+  .title .hl { color: #ff9900; }
+  .pills { display: flex; gap: 14px; }
+  .pill {
+    font-size: 17px; font-weight: 600; padding: 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,153,0,0.55);
+  }
+  .pill .ico { color: #ff9900; margin-right: 7px; }
+  .foot { font-size: 14px; color: #9fb3c8; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="brand">AWS · Amazon Bedrock AgentCore</div>
+    <div class="title">利用 <span class="hl">AgentCore</span> 快速为您的 Agent<br>接入<span class="hl">联网搜索</span>与<span class="hl">网页浏览</span></div>
+    <div class="pills">
+      <div class="pill"><span class="ico">🔍</span>Web Search</div>
+      <div class="pill"><span class="ico">🌐</span>Browser</div>
+      <div class="pill"><span class="ico">🔌</span>MCP 端点</div>
+    </div>
+    <div class="foot">一个标准 MCP 端点 · 部署只需两步 · 数据不出 AWS</div>
+  </div>
+</body>
+</html>

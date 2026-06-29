@@ -10,3 +10,4 @@ __pycache__/
 *.pyc
 .DS_Store
 /secret-values.yaml
+docs/blog-submission/.mmd/cover-raw.png

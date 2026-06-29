@@ -1,0 +1,6 @@
+flowchart LR
+    A["你的 Agent"] -->|MCP| GW["AgentCore Gateway"]
+    GW --> WS["Web Search Tool"]
+    WS --> IDX["Amazon 互联网搜索引擎<br/>(覆盖数百亿网页)"]
+    WS --> KG["知识图谱"]
+    WS --> EX["语义片段抽取"]
