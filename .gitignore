@@ -11,3 +11,4 @@ __pycache__/
 .DS_Store
 /secret-values.yaml
 docs/blog-submission/.mmd/cover-raw.png
+docs/blog-submission/.playwright-cli/
