@@ -95,7 +95,10 @@
 - [x] 文章开头 1–2 句概括核心内容(已有导语)。
 - [x] 使用 H2/H3 章节结构;开头有概述、结尾有小结。
 - [x] 使用表格 / 列表整理对比信息与步骤(工具能力表、部署步骤)。
-- [ ] 首次出现产品名写全称(如 Amazon Elastic Compute Cloud),之后用简称 —— 本文如再次
-      修订可复核 AgentCore 等是否需补全称。
+- [x] 首次出现产品名写全称,之后用简称 —— 已在 `blog.md` 补全:
+      `Amazon Elastic Kubernetes Service(Amazon EKS)`、`AWS CloudTrail`、
+      `IRSA(IAM Roles for Service Accounts)`、`AWS Cost Explorer`。
+      (标题保留 `AWS AgentCore` 作 SEO 关键词;正文首现为全称 `Amazon Bedrock AgentCore`。)
 - [x] 配图为架构示意图而非纯截图(正文要点均为文字,符合"勿用纯截图当核心内容")。
-- [ ] 内链:可在文末补充指向 AgentCore 官方文档 / 相关博客的链接,锚文本用有意义文字。
+- [x] 内链:已在文末新增 **参考链接** 小节,5 条链接均用有意义锚文本(AgentCore 产品页 /
+      开发者文档、MCP 规范、Amazon EKS IRSA 指南、开源仓库),docx 为可点击超链接。

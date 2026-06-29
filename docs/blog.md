@@ -29,7 +29,7 @@ Protocol)** 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接�
   请求,你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。
 - **稳定性更高**:浏览器会话隔离、自动回收、崩溃自愈由平台负责;搜索是 Amazon 自营的
   托管引擎,不依赖随时可能变动的第三方转发。规模化并发下的稳定性远胜自建。
-- **托管即合规**:会话隔离、CloudTrail 审计、查询不出 AWS,天然满足企业安全与合规要求。
+- **托管即合规**:会话隔离、AWS CloudTrail 审计、查询不出 AWS,天然满足企业安全与合规要求。
 
 一句话:**它把"让一个 Agent 能联网"的玩具脚本,变成了"让全公司的 Agent 都能稳定联网"
 的生产级基础设施。**
@@ -112,7 +112,7 @@ Agent 会调用 `web_fetch` 抓取该网页正文后总结。
 
 ## 二、两步部署到你自己的 AWS
 
-前提:你已经有一个 **Amazon EKS 集群**,并安装了入口网关。
+前提:你已经有一个 **Amazon Elastic Kubernetes Service(Amazon EKS)集群**,并安装了入口网关。
 > 注:本文的入口路由基于 Envoy Gateway;若你用其他 Ingress,替换路由资源即可。
 
 本章所有命令都可直接复制运行,**不依赖任何本地代码或文件**。
@@ -162,8 +162,9 @@ aws bedrock-agentcore-control get-gateway --region "$REGION" \
   --gateway-identifier "$GW_ID" --query 'gatewayUrl' --output text
 ```
 
-**2)创建 IRSA 角色,让 EKS Pod 以最小权限访问 AgentCore。** 下面的命令用集群的 OIDC
-Provider 绑定到服务的 ServiceAccount,**全程仅用 AWS CLI,不引入任何文件**:
+**2)创建 IRSA(IAM Roles for Service Accounts)角色,让 Amazon EKS Pod 以最小权限访问
+AgentCore。** 下面的命令用集群的 OIDC Provider 绑定到服务的 ServiceAccount,**全程仅用
+AWS CLI,不引入任何文件**:
 
 ```bash
 CLUSTER=<你的EKS集群名>; CLUSTER_REGION=<集群区域>; GW_REGION=us-east-1
@@ -295,7 +296,7 @@ AgentCore Browser Tool 的优势:
 - **基础设施轻量**:服务本身是一个无状态适配层,在 EKS 上占用很小(默认请求约
   0.1 vCPU / 128Mi)。
 
-实际费用以 AWS 官方定价为准,建议在测试阶段用 Cost Explorer 观察 AgentCore 的实际用量。
+实际费用以 AWS 官方定价为准,建议在测试阶段用 AWS Cost Explorer 观察 AgentCore 的实际用量。
 
 ---
 
@@ -310,6 +311,16 @@ AgentCore Browser Tool 的优势:
 
 无论你是在构建客服 Agent、研究助手,还是竞品监控工具,这都是一种低门槛、可快速落地的
 联网增强方案。现在就在你自己的 AWS 账户上动手试试吧。
+
+---
+
+## 参考链接
+
+- [Amazon Bedrock AgentCore 产品页](https://aws.amazon.com/bedrock/agentcore/)
+- [Amazon Bedrock AgentCore 开发者文档](https://docs.aws.amazon.com/bedrock-agentcore/)
+- [Model Context Protocol(MCP)官方规范](https://modelcontextprotocol.io/)
+- [Amazon EKS 用户指南:为服务账户配置 IAM 角色(IRSA)](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+- [本文方案的开源仓库:bedrock-search(源码与 Helm Chart)](https://github.com/aws300/bedrock-search)
 
 ---
 

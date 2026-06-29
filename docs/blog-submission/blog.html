@@ -23,7 +23,7 @@
 <ul>
   <li><strong>Serverless 弹性</strong>:搜索与浏览器会话由 AWS 按需供给、自动伸缩。1 个请求和 1 万个并发 请求,你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。</li>
   <li><strong>稳定性更高</strong>:浏览器会话隔离、自动回收、崩溃自愈由平台负责;搜索是 Amazon 自营的 托管引擎,不依赖随时可能变动的第三方转发。规模化并发下的稳定性远胜自建。</li>
-  <li><strong>托管即合规</strong>:会话隔离、CloudTrail 审计、查询不出 AWS,天然满足企业安全与合规要求。</li>
+  <li><strong>托管即合规</strong>:会话隔离、AWS CloudTrail 审计、查询不出 AWS,天然满足企业安全与合规要求。</li>
 </ul>
 <p>一句话:<strong>它把&quot;让一个 Agent 能联网&quot;的玩具脚本,变成了&quot;让全公司的 Agent 都能稳定联网&quot; 的生产级基础设施。</strong></p>
 <hr>
@@ -76,7 +76,7 @@ claude mcp add --transport http web https://your-host.example.com/mcp \
 <p>就这么简单——<strong>读者侧只需配置一个 URL 和一个 Token</strong>。下一章告诉你如何把这个服务部署 出来。</p>
 <hr>
 <h2>二、两步部署到你自己的 AWS</h2>
-<p>前提:你已经有一个 <strong>Amazon EKS 集群</strong>,并安装了入口网关。</p>
+<p>前提:你已经有一个 <strong>Amazon Elastic Kubernetes Service(Amazon EKS)集群</strong>,并安装了入口网关。</p>
 <blockquote><p>注:本文的入口路由基于 Envoy Gateway;若你用其他 Ingress,替换路由资源即可。</p></blockquote>
 <p>本章所有命令都可直接复制运行,<strong>不依赖任何本地代码或文件</strong>。</p>
 <h3>第一步:用 AWS CLI 初始化 AgentCore 与权限</h3>
@@ -119,7 +119,7 @@ aws bedrock-agentcore-control create-gateway-target \
 # 记下 Gateway 的 MCP 地址(部署时要用)
 aws bedrock-agentcore-control get-gateway --region &quot;$REGION&quot; \
   --gateway-identifier &quot;$GW_ID&quot; --query &#x27;gatewayUrl&#x27; --output text</code></pre>
-<p><strong>2)创建 IRSA 角色,让 EKS Pod 以最小权限访问 AgentCore。</strong> 下面的命令用集群的 OIDC Provider 绑定到服务的 ServiceAccount,<strong>全程仅用 AWS CLI,不引入任何文件</strong>:</p>
+<p><strong>2)创建 IRSA(IAM Roles for Service Accounts)角色,让 Amazon EKS Pod 以最小权限访问 AgentCore。</strong> 下面的命令用集群的 OIDC Provider 绑定到服务的 ServiceAccount,<strong>全程仅用 AWS CLI,不引入任何文件</strong>:</p>
 <pre style="background:#f2f2f2;padding:12px"><code>bash
 CLUSTER=&lt;你的EKS集群名&gt;; CLUSTER_REGION=&lt;集群区域&gt;; GW_REGION=us-east-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -165,7 +165,7 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   --set &#x27;bedrockSearch.auth.tokens={YOUR_TOKEN}&#x27;</code></pre>
 <p>部署完成后,服务即在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code> 提供 MCP 端点。把这个地址和 Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具备联网搜索与网页浏览能力了。</p>
 <blockquote><p>上面开启了 <code style="background:#f2f2f2;padding:1px 4px">browser</code> 浏览器自动化工具(默认即开启)。如果某个 MCP 客户端不需要它, 只需把接入地址改为 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp?browser=off</code>,即可对该客户端单独 隐藏 <code style="background:#f2f2f2;padding:1px 4px">browser</code>、只保留 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code>,无需改动服务端配置。</p></blockquote>
-<blockquote><p>生成一个强 Token:<code style="background:#f2f2f2;padding:1px 4px">openssl rand -hex 32</code>。请勿使用示例值。 该 Helm Chart 与服务的全部源代码已在 GitHub 开源 ([github.com/aws300/bedrock-search](https://github.com/aws300/bedrock-search)), 企业可基于它进行二次定制(如调整鉴权方式、资源规格、增删工具等)后,推送到自己的 镜像仓库与 Chart 仓库再行部署。</p></blockquote>
+<blockquote><p>生成一个强 Token:<code style="background:#f2f2f2;padding:1px 4px">openssl rand -hex 32</code>。请勿使用示例值。 该 Helm Chart 与服务的全部源代码已在 GitHub 开源 (<a href="https://github.com/aws300/bedrock-search">github.com/aws300/bedrock-search</a>), 企业可基于它进行二次定制(如调整鉴权方式、资源规格、增删工具等)后,推送到自己的 镜像仓库与 Chart 仓库再行部署。</p></blockquote>
 <hr>
 <h2>三、为什么用 AWS AgentCore 的托管工具</h2>
 <p>很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质 不同。</p>
@@ -198,7 +198,7 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   <li><strong>按用量计费</strong>:Web Search 按查询计费;Browser Tool 按浏览器会话时长计费。服务内置了 浏览器会话的空闲回收与并发上限,避免会话被遗忘而持续计费。</li>
   <li><strong>基础设施轻量</strong>:服务本身是一个无状态适配层,在 EKS 上占用很小(默认请求约 0.1 vCPU / 128Mi)。</li>
 </ul>
-<p>实际费用以 AWS 官方定价为准,建议在测试阶段用 Cost Explorer 观察 AgentCore 的实际用量。</p>
+<p>实际费用以 AWS 官方定价为准,建议在测试阶段用 AWS Cost Explorer 观察 AgentCore 的实际用量。</p>
 <hr>
 <h2>五、小结</h2>
 <p>借助 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具,我们用一个标准 MCP 端点,就为任意 Agent 提供了实时联网搜索与网页浏览能力,而且:</p>
@@ -208,6 +208,15 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   <li><strong>数据不出 AWS、结果更准、不额外消耗模型 token</strong>。</li>
 </ul>
 <p>无论你是在构建客服 Agent、研究助手,还是竞品监控工具,这都是一种低门槛、可快速落地的 联网增强方案。现在就在你自己的 AWS 账户上动手试试吧。</p>
+<hr>
+<h2>参考链接</h2>
+<ul>
+  <li><a href="https://aws.amazon.com/bedrock/agentcore/">Amazon Bedrock AgentCore 产品页</a></li>
+  <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/">Amazon Bedrock AgentCore 开发者文档</a></li>
+  <li><a href="https://modelcontextprotocol.io/">Model Context Protocol(MCP)官方规范</a></li>
+  <li><a href="https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html">Amazon EKS 用户指南:为服务账户配置 IAM 角色(IRSA)</a></li>
+  <li><a href="https://github.com/aws300/bedrock-search">本文方案的开源仓库:bedrock-search(源码与 Helm Chart)</a></li>
+</ul>
 <hr>
 <p>*文中涉及的区域可用性与 API 形态请以 AWS 官方文档为准。*</p>
 </body>

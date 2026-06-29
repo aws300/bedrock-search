@@ -37,12 +37,16 @@ def _shade(element, fill=GRAY_FILL):
     shd.set(qn("w:fill"), fill)
     element.append(shd)
 
-# ---- inline parsing: **bold** and `code` ------------------------------------
-INLINE_RE = re.compile(r"(\*\*.+?\*\*|`[^`]+`)")
+# ---- inline parsing: **bold**, `code`, [text](url) --------------------------
+INLINE_RE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 
 def parse_inline(text):
-    """Return list of (kind, text) where kind in {plain, bold, code}."""
+    """Return list of tuples. kind in {plain, bold, code, link}.
+
+    link tuples are ("link", anchor_text, url); others are (kind, text).
+    """
     out = []
     for tok in INLINE_RE.split(text):
         if not tok:
@@ -51,6 +55,8 @@ def parse_inline(text):
             out.append(("bold", tok[2:-2]))
         elif tok.startswith("`") and tok.endswith("`"):
             out.append(("code", tok[1:-1]))
+        elif tok.startswith("[") and (m := LINK_RE.fullmatch(tok)):
+            out.append(("link", m.group(1), m.group(2)))
         else:
             out.append(("plain", tok))
     return out
@@ -166,9 +172,37 @@ def parse_markdown(md):
 
 
 # ---- docx renderer ----------------------------------------------------------
+def add_hyperlink(paragraph, anchor, url):
+    """Insert a real clickable hyperlink run (python-docx has no native API)."""
+    part = paragraph.part
+    r_id = part.relate_to(
+        url,
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+        is_external=True,
+    )
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    rstyle = OxmlElement("w:rStyle")
+    rstyle.set(qn("w:val"), "Hyperlink")
+    rpr.append(rstyle)
+    run.append(rpr)
+    wt = OxmlElement("w:t")
+    wt.text = anchor
+    run.append(wt)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+
+
 def add_runs(paragraph, text):
-    """Render inline markdown. 行内代码加灰色底纹(规范 3.2)。"""
-    for kind, t in parse_inline(text):
+    """Render inline markdown. 行内代码加灰色底纹(规范 3.2);链接为可点击超链接。"""
+    for item in parse_inline(text):
+        kind = item[0]
+        if kind == "link":
+            add_hyperlink(paragraph, item[1], item[2])
+            continue
+        t = item[1]
         run = paragraph.add_run(t)
         if kind == "bold":
             run.bold = True
@@ -250,8 +284,12 @@ def render_docx(blocks, out_dir, out_path):
 # ---- html renderer ----------------------------------------------------------
 def inline_html(text):
     out = []
-    for kind, t in parse_inline(text):
-        esc = html.escape(t)
+    for item in parse_inline(text):
+        kind = item[0]
+        if kind == "link":
+            out.append(f'<a href="{html.escape(item[2])}">{html.escape(item[1])}</a>')
+            continue
+        esc = html.escape(item[1])
         if kind == "bold":
             out.append(f"<strong>{esc}</strong>")
         elif kind == "code":
