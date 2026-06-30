@@ -172,8 +172,8 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 <h2>三、为什么用 Amazon Bedrock AgentCore 的托管工具</h2>
 <p>很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质 不同。</p>
 <h3>Web Search 工具：Amazon 自营的互联网搜索引擎</h3>
-<p><img src="diagram-3-websearch.png" alt="Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取" width="600"></p>
-<p>【Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取】</p>
+<p><img src="diagram-3-websearch.png" alt="Web Search 工具：经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取" width="600"></p>
+<p>【Web Search 工具：经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取】</p>
 <p>它的优势体现在四个方面：</p>
 <ul>
   <li><strong>覆盖广</strong>：Amazon 自营的互联网搜索引擎，覆盖数百亿网页，长尾问题也能命中，而不只是 搜到最热门的页面。</li>
@@ -183,8 +183,8 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 </ul>
 <p>此外，<strong>查询全程在 AWS 内部完成</strong>，不发往第三方搜索引擎，对有数据出境合规要求的团队是 一项关键优势。</p>
 <h3>Browser 工具：托管的隔离浏览器沙箱</h3>
-<p><img src="diagram-4-browser.png" alt="Browser 工具:经 MCP 服务调用 AgentCore Browser Tool,驱动托管的隔离无头 Chrome 读取动态网页" width="600"></p>
-<p>【Browser 工具:经 MCP 服务调用 AgentCore Browser Tool,驱动托管的隔离无头 Chrome 读取动态网页】</p>
+<p><img src="diagram-4-browser.png" alt="Browser 工具：经 MCP 服务调用 AgentCore Browser Tool，驱动托管的隔离无头 Chrome 读取动态网页" width="600"></p>
+<p>【Browser 工具：经 MCP 服务调用 AgentCore Browser Tool，驱动托管的隔离无头 Chrome 读取动态网页】</p>
 <p>纯搜索工具只能给出网页摘要；<strong>读取某个指定 URL 的完整正文，需要一个真正的浏览器</strong>。 AgentCore Browser Tool 的优势：</p>
 <ul>
   <li><strong>托管、零运维</strong>：无需自己维护浏览器集群，会话由 AWS 托管并自动回收。</li>

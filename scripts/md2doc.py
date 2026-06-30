@@ -65,8 +65,8 @@ def parse_inline(text):
 # ---- block model ------------------------------------------------------------
 # Each block is a dict: {type, ...}. Types: h1 h2 h3 p ul table code mermaid hr quote
 MERMAID_MAP = [
-    ("diagram-3-websearch.png", "Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取"),
-    ("diagram-4-browser.png", "Browser 工具:经 MCP 服务调用 AgentCore Browser Tool,驱动托管的隔离无头 Chrome 读取动态网页"),
+    ("diagram-3-websearch.png", "Web Search 工具：经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取"),
+    ("diagram-4-browser.png", "Browser 工具：经 MCP 服务调用 AgentCore Browser Tool，驱动托管的隔离无头 Chrome 读取动态网页"),
 ]
 
 

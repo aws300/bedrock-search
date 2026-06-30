@@ -43,7 +43,7 @@ EN_CAPTIONS = {
 
 # Byline shown under the title (mimics the AWS China blog byline row).
 BYLINE = {
-    "cn": '<p class="byline">作者:李南希、Cathy Huang · 2026 年 · 分类:技术</p>',
+    "cn": '<p class="byline">作者：李南希、Cathy Huang · 2026 年 · 分类：技术</p>',
     "en": '<p class="byline">by Nash Li and Cathy Huang · 2026 · Category: Technical</p>',
 }
 
@@ -54,10 +54,10 @@ BYLINE = {
 AUTHORS = {
     "cn": [
         ("李南希",
-         "亚马逊云科技解决方案架构师,拥有超过十年的头部互联网企业研发经验,在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。",
+         "亚马逊云科技解决方案架构师，拥有超过十年的头部互联网企业研发经验，在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。",
          "author-nanxili.jpg"),
         ("Cathy Huang",
-         "亚马逊云科技解决方案架构师,专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地,帮助企业构建面向全球化业务的智能云平台。",
+         "亚马逊云科技解决方案架构师，专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地，帮助企业构建面向全球化业务的智能云平台。",
          "author-raoyih.jpg"),
     ],
     "en": [
