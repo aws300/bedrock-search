@@ -5,8 +5,8 @@
 <title>利用 AWS AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</title>
 </head>
 <body>
-<h1>利用 AWS AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</h1>
-<p>大语言模型的知识停留在训练截止时刻——它答不出「今天的新闻」「一小时前发布的版本」。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力,为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接入两项能力:</p>
+<h1>利用 Amazon Bedrock AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</h1>
+<p>大语言模型的知识停留在训练截止时刻——它难以回答「今天的新闻」「一小时前发布的版本」这类问题。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力,为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接入两项能力:</p>
 <ul>
   <li><strong>联网搜索</strong>:基于 Amazon 互联网搜索引擎 + 知识图谱,返回结构化、带出处的实时结果;</li>
   <li><strong>网页浏览</strong>:用托管的无头浏览器读取任意 URL 的正文,甚至完成自动化操作。</li>
@@ -15,17 +15,17 @@
 <h3>背景和企业痛点</h3>
 <p>给单个 Agent 接联网并不难,自己用脚本调一个搜索 API、起一个 Chrome,似乎也能跑通。 真正的挑战出现在<strong>企业内部把 Agent 规模化部署</strong>之后——几十上百个 Agent、成千上万次 并发的搜索与网页抓取请求同时打过来,自建方案的技术债会集中爆发:</p>
 <ul>
-  <li><strong>自建无头 Chrome 的运维噩梦</strong>:浏览器进程吃内存、会崩溃、会卡死、会被反爬封禁;要做 进程池、健康检查、崩溃重启、并发限流、镜像安全更新……每一项都是长期投入,且高并发下 极易雪崩。</li>
+  <li><strong>自建无头 Chrome 的运维负担</strong>:浏览器进程内存占用高,易崩溃、卡死,或被反爬机制封禁; 还要自行实现进程池、健康检查、崩溃重启、并发限流、镜像安全更新……每一项都是长期投入, 且在高并发下容易引发级联故障。</li>
   <li><strong>第三方搜索 API 的脆弱性</strong>:配额、限流、计费、各家返回格式不一、随时可能变更或下线, 查询还会流出到外部,带来合规审查。</li>
-  <li><strong>弹性与成本的两难</strong>:为应对峰值预留一堆常驻浏览器实例,平峰期白白烧钱;不预留,峰值 又被打挂。</li>
+  <li><strong>弹性与成本的两难</strong>:为应对峰值预留大量常驻浏览器实例,平峰期会产生大量闲置成本;若不 预留,峰值时又容易过载。</li>
 </ul>
-<p><strong>AWS Bedrock AgentCore 用托管 + Serverless 的方式根治了这些问题:</strong></p>
+<p><strong>Amazon Bedrock AgentCore 用托管 + 无服务器(Serverless)的方式系统性地解决了这些问题:</strong></p>
 <ul>
-  <li><strong>Serverless 弹性</strong>:搜索与浏览器会话由 AWS 按需供给、自动伸缩。从 1 个请求到大规模并发, 你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。(注:单个 Browser 资源 默认有并发会话上限,超大并发需评估拆分多个 Browser 资源或申请提额,以官方 Service Quotas 为准。)</li>
-  <li><strong>稳定性更高</strong>:浏览器会话隔离(每个会话运行在独立 microVM)、到期自动回收由平台负责; 搜索是 Amazon 自营的托管引擎,不依赖随时可能变动的第三方转发。规模化并发下的稳定性远胜自建。</li>
+  <li><strong>无服务器弹性</strong>:搜索与浏览器会话由 AWS 按需供给、自动伸缩。从 1 个请求到大规模并发, 你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。(注:单个 Browser 资源 默认有并发会话上限,超大并发需评估拆分多个 Browser 资源或申请提额,以官方 Service Quotas 为准。)</li>
+  <li><strong>稳定性更高</strong>:浏览器会话隔离(每个会话运行在独立的微虚拟机 microVM 中)、到期自动回收由 平台负责;搜索是 Amazon 构建并运营的托管引擎,不依赖随时可能变动的第三方转发。规模化并发 场景下,稳定性通常优于自建方案。</li>
   <li><strong>托管能力助力合规</strong>:会话隔离、AWS CloudTrail 审计(记录控制面 API 调用)、查询不出 AWS, 显著降低企业安全与合规的审查负担。但在 AWS 责任共担模型下,IAM、数据治理与留存策略仍由你 自行负责——这些能力是「助力」合规,而非「自动满足」合规。</li>
 </ul>
-<p>一句话:<strong>它把&quot;让一个 Agent 能联网&quot;的玩具脚本,变成了&quot;让全公司的 Agent 都能稳定联网&quot; 的生产级基础设施。</strong></p>
+<p>一句话:<strong>它把「让单个 Agent 联网」的实验性脚本,升级为「让企业内全部 Agent 稳定联网」 的生产级基础设施。</strong></p>
 <hr>
 <h2>一、先看最终效果</h2>
 <p>假设服务已经部署在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code>(下一章给出部署命令),你的 Agent 接入它只需要一段配置。</p>
@@ -169,7 +169,7 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 <blockquote><p>上面开启了 <code style="background:#f2f2f2;padding:1px 4px">browser</code> 浏览器自动化工具(默认即开启)。如果某个 MCP 客户端不需要它, 只需把接入地址改为 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp?browser=off</code>,即可对该客户端单独 隐藏 <code style="background:#f2f2f2;padding:1px 4px">browser</code>、只保留 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code>,无需改动服务端配置。</p></blockquote>
 <blockquote><p>生成一个强 Token:<code style="background:#f2f2f2;padding:1px 4px">openssl rand -hex 32</code>。请勿使用示例值。 该 Helm Chart 与容器镜像已公开发布(<code style="background:#f2f2f2;padding:1px 4px">oci://ghcr.io/aws300/bedrock-search</code>),任何人都可 匿名 <code style="background:#f2f2f2;padding:1px 4px">helm install</code> 直接安装,无需克隆任何仓库。企业可在此基础上二次定制(如调整鉴权方式、 资源规格、增删工具等)后,推送到自己的镜像仓库与 Chart 仓库再行部署。</p></blockquote>
 <hr>
-<h2>三、为什么用 AWS AgentCore 的托管工具</h2>
+<h2>三、为什么用 Amazon Bedrock AgentCore 的托管工具</h2>
 <p>很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质 不同。</p>
 <h3>Web Search 工具:Amazon 自营的互联网搜索引擎</h3>
 <p><img src="diagram-3-websearch.png" alt="Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取" width="600"></p>
@@ -188,7 +188,7 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 <p>纯搜索工具只能给出网页摘要;<strong>读取某个指定 URL 的完整正文,需要一个真正的浏览器</strong>。 AgentCore Browser Tool 的优势:</p>
 <ul>
   <li><strong>托管、零运维</strong>:无需自己维护浏览器集群,会话由 AWS 托管并自动回收。</li>
-  <li><strong>会话隔离、可观测</strong>:每个会话在隔离的容器化环境中运行,具备 CloudTrail 审计与会话 回放能力。</li>
+  <li><strong>会话隔离、可观测</strong>:每个会话运行在独立的微虚拟机(microVM)中,资源与文件系统相互隔离, 并支持 AWS CloudTrail 审计(会话录制/回放需使用自定义浏览器配置,录制内容存入你自己的 S3 桶)。</li>
   <li><strong>能处理动态页面</strong>:真实 Chrome 内核可执行 JavaScript,能读取需要渲染的现代网页,而 不仅仅是静态 HTML。</li>
 </ul>
 <p>两者结合,Agent 就拥有了「先用 Amazon 搜索引擎检索、再用真实浏览器精读」的完整闭环。</p>

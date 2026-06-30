@@ -12,11 +12,12 @@
 
 | 文件 | 用途 | 状态 |
 |------|------|------|
-| `blog.docx` | SIM 附件:Blog Doc 的 **Final Version**(Word 格式) | ✅ 已生成 |
-| `blog.html` | WordPress 后台编辑用的干净 HTML(语义标签,图片相对路径) | ✅ 已生成 |
+| `blog-bilingual.html` | **递交正文**:中英 toggle 单文件(图片内嵌)—— 推荐 | ✅ 已生成 |
+| `blog-standalone.html` | 备用:纯中文、图片内嵌的单文件 | ✅ 已生成 |
+| `blog.html` | 备用:中文、图片走相对路径(后台分离上传时用) | ✅ 已生成 |
 | `cover.jpg` | Blog 封面图(800×400,< 2M,jpg) | ✅ 已生成(57KB) |
-| `diagram-3-websearch.png` | 正文配图:Web Search 工具架构 | ✅ 已生成 |
-| `diagram-4-browser.png` | 正文配图:Browser 工具架构 | ✅ 已生成 |
+| `diagram-3-websearch.png` / `.en.png` | 正文配图:Web Search 工具架构(中/英) | ✅ 已生成 |
+| `diagram-4-browser.png` / `.en.png` | 正文配图:Browser 工具架构(中/英) | ✅ 已生成 |
 | `approval-email-template.md` | 给 L6+ Line Manager 的审批请求邮件草稿 | ✅ 模板 |
 | `login.jpg` | 作者头像(命名为你的 `login.jpg`) | ⬜ 待你放入 |
 
@@ -27,12 +28,13 @@
 ## Step 1 — Write a Blog Doc / 撰写博客文档 ✅
 
 - [x] 按 Wiki 规范撰写 blog doc(仅接受 **Doc / HTML**,不接受 markdown)
-      → 已由 `docs/blog.md` 转出 `blog.docx` 与 `blog.html`。
+      → 以 **HTML** 递交,已由 `docs/blog.md` / `docs/blog.en.md` 转出
+      `blog-bilingual.html`(中英 toggle)及备用单语 HTML。
 - [x] **对照《AWS-CN 博客撰写规范》** 复核格式 —— 转换脚本已按规范处理:
-  - 标题:博客标题=**标题1**(仅一次)、章节=**标题2**、子标题=**标题3**;
-  - 代码块=**1 行 1 列灰底表格,第一行写语言名**(json/bash);行内代码加**灰底**;
-  - 图片**居左、~600px**,描述用 **【】** 另起一行;表格交给后台自动转标准样式;
-  - 列表用 Word 内置项目符号。
+  - 标题:博客标题=**标题1/h1**(仅一次)、章节=**标题2/h2**、子标题=**标题3/h3**;
+  - 代码块带语言名与灰底;行内代码加**灰底**;
+  - 图片**居左、~600px**,描述用 **【】**(英文版 `[]`)另起一行;
+  - 列表用语义化 `<ul>/<ol>`。
 - [ ] **提交 SIM 时在 Abstract 填摘要**(规范二:利于 SEO,**勿与标题相同**)。建议中文摘要:
       > 用 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具,通过一个标准 MCP
       > 端点,为任意支持 MCP 的 Agent 接入实时联网搜索与网页浏览;客户端只需一个 URL+Token,
@@ -59,7 +61,7 @@
 
 通过指南中的 **SIM 最新 tt 模板** 提出发布需求,SIM 中附上:
 
-- [ ] **Blog Doc 的 Final Version** → `blog.docx`
+- [ ] **Blog 正文(HTML)的 Final Version** → `blog-bilingual.html`(或备用单语 HTML)
 - [ ] **L6+ Line Manager 的 Approval** 邮件,或让 Line Manager 直接在 SIM 评论区 Approve
 - [ ] 如有多位作者,**说明作者顺序**(本文如为单作者可忽略)
 - [ ] (可选)封面图 `cover.jpg`(800×400,< 2M,jpg)
@@ -99,5 +101,5 @@
       `IRSA(IAM Roles for Service Accounts)`、`AWS Cost Explorer`。
       (标题保留 `AWS AgentCore` 作 SEO 关键词;正文首现为全称 `Amazon Bedrock AgentCore`。)
 - [x] 配图为架构示意图而非纯截图(正文要点均为文字,符合"勿用纯截图当核心内容")。
-- [x] 内链:已在文末新增 **参考链接** 小节,5 条链接均用有意义锚文本(AgentCore 产品页 /
-      开发者文档、MCP 规范、Amazon EKS IRSA 指南、开源仓库),docx 为可点击超链接。
+- [x] 内链:已在文末新增 **参考链接** 小节,4 条链接均用有意义锚文本(AgentCore 产品页 /
+      开发者文档、MCP 规范、Amazon EKS IRSA 指南),HTML 中为可点击超链接。

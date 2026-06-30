@@ -27,7 +27,7 @@ Hi `[Manager 名字]`,
 相关参考链接已在文档中标注。
 **配套开源:** 文中方案的全部源代码与 Helm Chart 已开源(github.com/aws300/bedrock-search)。
 
-文档 Final Version、封面图与架构配图见附件 / 链接:`[附 blog.docx 或 Wiki 链接]`。
+文档 Final Version(HTML)、封面图与架构配图见附件 / 链接:`[附 blog-bilingual.html 或 Wiki 链接]`。
 
 如内容 OK,**麻烦回复本邮件确认 Approve**(或在我后续提交的 SIM 评论区直接 Approve),
 我将据此提交发布。谢谢!
