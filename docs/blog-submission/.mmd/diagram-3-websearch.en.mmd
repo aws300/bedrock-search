@@ -1,0 +1,6 @@
+flowchart LR
+    A["Your Agent"] -->|MCP| GW["AgentCore Gateway"]
+    GW --> WS["Web Search Tool"]
+    WS --> IDX["Amazon web index<br/>(tens of billions of pages)"]
+    WS --> KG["Knowledge graph"]
+    WS --> EX["Semantic snippet extraction"]

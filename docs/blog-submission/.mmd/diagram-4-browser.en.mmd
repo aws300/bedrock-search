@@ -1,0 +1,5 @@
+flowchart LR
+    A["Your Agent"] -->|MCP| SVC["MCP service"]
+    SVC --> BT["AgentCore Browser Tool"]
+    BT --> CH["Managed headless Chrome<br/>(session isolation / auto-reclaim)"]
+    CH --> WEB["Target page<br/>(incl. JS dynamic rendering)"]

@@ -18,8 +18,9 @@
 | `diagram-3-websearch.png` | 正文配图:Web Search 工具架构 | ✅ 已生成 |
 | `diagram-4-browser.png` | 正文配图:Browser 工具架构 | ✅ 已生成 |
 | `approval-email-template.md` | 给 L6+ Line Manager 的审批请求邮件草稿 | ✅ 模板 |
-| `author-intro-template.md` | Author Introduction(Sharepoint + SIM 用) | ⬜ 待你填信息 |
 | `login.jpg` | 作者头像(命名为你的 `login.jpg`) | ⬜ 待你放入 |
+
+> 作者信息(姓名/login/邮箱/简介)已在 Sharepoint 维护,无需随包提供。
 
 ---
 
@@ -50,11 +51,9 @@
 - [ ] (本文不涉及)客户/合作伙伴合著 → **无需** Authorization 授权邮件。
       > 注:2025 年 3 月起 Blog 发布 **不再需要 Tax Manager Approval**。
 
-## Step 3 — Add Author Introduction / 添加作者信息 ⬜（必须你本人完成）
+## Step 3 — Add Author Introduction / 添加作者信息 ✅（已在 Sharepoint 完成）
 
-- [ ] 在 **Sharepoint** 中添加 Author Introduction,需包含:**姓名、login、邮箱地址、个人简介**
-      → 草稿见 `author-intro-template.md`。
-- [ ] 若 Sharepoint 中已有你的作者信息,可直接进入 Step 4。
+- [x] 作者信息(姓名、login、邮箱、个人简介)已在 **Sharepoint** 维护,可直接进入 Step 4。
 
 ## Step 4 — Cut a SIM / 提出 SIM ⬜（必须你本人完成）
 
