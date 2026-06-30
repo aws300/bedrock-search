@@ -41,6 +41,9 @@
   .fig { text-align:left; margin:1.2em 0 .3em; }
   .fig img { max-width:100%; height:auto; }
   .cap { color:var(--muted); font-size:14px; margin:.1em 0 1.4em; }
+  .author { background:#f7f8f9; border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:14px 0; }
+  .author-name { font-weight:700; margin:0 0 .3em; }
+  .author-bio { margin:0; font-size:15px; color:#3b4250; }
   hr { border:0; border-top:1px solid var(--line); margin:2em 0; }
   .lang { display:none; }
   .lang.active { display:block; }
@@ -52,7 +55,7 @@
   <main>
     <article id="lang-cn" class="lang active">
 <h1>利用 Amazon Bedrock AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</h1>
-<p class="byline">作者:Amazon Web Services 团队 · 2026 年 · 分类:技术</p>
+<p class="byline">作者:李南希、Cathy Huang · 2026 年 · 分类:技术</p>
 <div class="langlinks"><a class="btn-cn active" onclick="setLang('cn')">中文版本</a><span class="sep">|</span><a class="btn-en" onclick="setLang('en')">English Version</a></div><hr class="rule">
 <p>大语言模型的知识停留在训练截止时刻——它难以回答「今天的新闻」「一小时前发布的版本」这类问题。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力，为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent（Claude Code、Cline、OpenCode 或你自研的 Agent）接入两项能力：</p>
 <ul>
@@ -268,10 +271,13 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 </ul>
 <hr>
 <p>*文中涉及的区域可用性与 API 形态请以 AWS 官方文档为准。*</p>
+<hr><h2>关于作者</h2>
+<div class="author"><p class="author-name">李南希</p><p class="author-bio">亚马逊云科技解决方案架构师,拥有超过十年的头部互联网企业研发经验,在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。</p></div>
+<div class="author"><p class="author-name">Cathy Huang</p><p class="author-bio">亚马逊云科技解决方案架构师,专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地,帮助企业构建面向全球化业务的智能云平台。</p></div>
     </article>
     <article id="lang-en" class="lang">
 <h1>Add web search and browsing to your agents with Amazon Bedrock AgentCore</h1>
-<p class="byline">by Amazon Web Services Team · 2026 · Category: Technical</p>
+<p class="byline">by Nash Li and Cathy Huang · 2026 · Category: Technical</p>
 <div class="langlinks"><a class="btn-cn active" onclick="setLang('cn')">中文版本</a><span class="sep">|</span><a class="btn-en" onclick="setLang('en')">English Version</a></div><hr class="rule">
 <p>A large language model&#x27;s knowledge is frozen at its training cutoff — it can&#x27;t answer &quot;today&#x27;s news&quot; or &quot;the version released an hour ago.&quot; This post shows you how to use the managed capabilities of <strong>Amazon Bedrock AgentCore</strong> to give any agent that supports the <strong>Model Context Protocol (MCP)</strong> — such as Claude Code, Cline, OpenCode, or one you build yourself — two new abilities:</p>
 <ul>
@@ -487,6 +493,9 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
 </ul>
 <hr>
 <p>*Region availability and API details mentioned in this post are subject to change; refer to the official AWS documentation.*</p>
+<hr><h2>About the authors</h2>
+<div class="author"><p class="author-name">Nash Li</p><p class="author-bio">AWS Solutions Architect with 10+ years of R&amp;D experience from top-tier Chinese internet companies. Deep expertise in IoT, AI/ML, low-code, IDaaS, and zero-trust security. Currently focused on technical consulting and implementation for connected vehicles, autonomous driving, and embodied AI robotics.</p></div>
+<div class="author"><p class="author-name">Cathy Huang</p><p class="author-bio">Solutions Architect at Amazon Web Services, specializing in cloud architecture and AI-native applications for the automotive industry. She supports customers in smart cockpit, autonomous driving data loops, vehicle-cloud collaboration, AI agents, and embodied intelligence, helping enterprises build intelligent cloud platforms for global business growth.</p></div>
     </article>
   </main>
 <script>

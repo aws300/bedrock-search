@@ -43,9 +43,37 @@ EN_CAPTIONS = {
 
 # Byline shown under the title (mimics the AWS China blog byline row).
 BYLINE = {
-    "cn": '<p class="byline">作者:Amazon Web Services 团队 · 2026 年 · 分类:技术</p>',
-    "en": '<p class="byline">by Amazon Web Services Team · 2026 · Category: Technical</p>',
+    "cn": '<p class="byline">作者:李南希、Cathy Huang · 2026 年 · 分类:技术</p>',
+    "en": '<p class="byline">by Nash Li and Cathy Huang · 2026 · Category: Technical</p>',
 }
+
+# Author bio cards appended at the end of each article (AWS China blog style).
+# Order follows the submission author order: Nash Li (李南希), then Cathy Huang.
+AUTHORS = {
+    "cn": [
+        ("李南希",
+         "亚马逊云科技解决方案架构师,拥有超过十年的头部互联网企业研发经验,在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。"),
+        ("Cathy Huang",
+         "亚马逊云科技解决方案架构师,专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地,帮助企业构建面向全球化业务的智能云平台。"),
+    ],
+    "en": [
+        ("Nash Li",
+         "AWS Solutions Architect with 10+ years of R&amp;D experience from top-tier Chinese internet companies. Deep expertise in IoT, AI/ML, low-code, IDaaS, and zero-trust security. Currently focused on technical consulting and implementation for connected vehicles, autonomous driving, and embodied AI robotics."),
+        ("Cathy Huang",
+         "Solutions Architect at Amazon Web Services, specializing in cloud architecture and AI-native applications for the automotive industry. She supports customers in smart cockpit, autonomous driving data loops, vehicle-cloud collaboration, AI agents, and embodied intelligence, helping enterprises build intelligent cloud platforms for global business growth."),
+    ],
+}
+
+
+def author_section(lang):
+    heading = "关于作者" if lang == "cn" else "About the authors"
+    cards = []
+    for name, bio in AUTHORS[lang]:
+        cards.append(
+            f'<div class="author"><p class="author-name">{html.escape(name)}</p>'
+            f'<p class="author-bio">{bio}</p></div>'
+        )
+    return f'<hr><h2>{heading}</h2>\n' + "\n".join(cards)
 
 # Language switch links placed under the title/byline (AWS China blog style).
 # Uses classes (not ids) since it appears inside both language articles.
@@ -108,6 +136,7 @@ def render_fragment(blocks, out_dir, lang):
                 parts.append(f'<p class="fig"><img src="data:image/png;base64,{data}" alt="{cap}" width="600"></p>')
             bracket = ("[" + caption + "]") if lang == "en" else ("【" + caption + "】")
             parts.append(f'<p class="cap">{html.escape(bracket)}</p>')
+    parts.append(author_section(lang))
     return "\n".join(parts)
 
 
@@ -154,6 +183,9 @@ PAGE = """<!DOCTYPE html>
   .fig {{ text-align:left; margin:1.2em 0 .3em; }}
   .fig img {{ max-width:100%; height:auto; }}
   .cap {{ color:var(--muted); font-size:14px; margin:.1em 0 1.4em; }}
+  .author {{ background:#f7f8f9; border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:14px 0; }}
+  .author-name {{ font-weight:700; margin:0 0 .3em; }}
+  .author-bio {{ margin:0; font-size:15px; color:#3b4250; }}
   hr {{ border:0; border-top:1px solid var(--line); margin:2em 0; }}
   .lang {{ display:none; }}
   .lang.active {{ display:block; }}
