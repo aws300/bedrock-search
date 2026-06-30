@@ -40,6 +40,17 @@ BYLINE = {
     "en": '<p class="byline">by Amazon Web Services Team · 2026 · Category: Technical</p>',
 }
 
+# Language switch links placed under the title/byline (AWS China blog style).
+# Uses classes (not ids) since it appears inside both language articles.
+LANGLINKS = (
+    '<div class="langlinks">'
+    '<a class="btn-cn active" onclick="setLang(\'cn\')">中文版本</a>'
+    '<span class="sep">|</span>'
+    '<a class="btn-en" onclick="setLang(\'en\')">English Version</a>'
+    '</div>'
+    '<hr class="rule">'
+)
+
 
 def render_fragment(blocks, out_dir, lang):
     """Render parsed blocks to an HTML fragment, inlining diagram images."""
@@ -50,6 +61,7 @@ def render_fragment(blocks, out_dir, lang):
         if t == "h1":
             parts.append(f"<h1>{md2doc.inline_html(b['text'])}</h1>")
             parts.append(BYLINE[lang])
+            parts.append(LANGLINKS)
         elif t == "h2":
             parts.append(f"<h2>{md2doc.inline_html(b['text'])}</h2>")
         elif t == "h3":
@@ -141,12 +153,6 @@ PAGE = """<!DOCTYPE html>
   <div class="brandbar"><div class="in">亚马逊云科技官方博客 / Amazon Web Services Blog</div></div>
   <div class="crumb"><div class="in"><a>首页 / Home</a> &nbsp;›&nbsp; <span class="cn-only">技术</span><span class="en-only" style="display:none">Technical</span></div></div>
   <main>
-    <div class="langlinks">
-      <a id="btn-cn" class="active" onclick="setLang('cn')">中文版本</a>
-      <span class="sep">|</span>
-      <a id="btn-en" onclick="setLang('en')">English Version</a>
-    </div>
-    <hr class="rule">
     <article id="lang-cn" class="lang active">
 {cn}
     </article>
@@ -159,8 +165,8 @@ PAGE = """<!DOCTYPE html>
     var cn = l === 'cn';
     document.getElementById('lang-cn').classList.toggle('active', cn);
     document.getElementById('lang-en').classList.toggle('active', !cn);
-    document.getElementById('btn-cn').classList.toggle('active', cn);
-    document.getElementById('btn-en').classList.toggle('active', !cn);
+    document.querySelectorAll('.btn-cn').forEach(function(e){{ e.classList.toggle('active', cn); }});
+    document.querySelectorAll('.btn-en').forEach(function(e){{ e.classList.toggle('active', !cn); }});
     document.documentElement.lang = cn ? 'zh-CN' : 'en';
     document.querySelectorAll('.cn-only').forEach(function(e){{ e.style.display = cn ? '' : 'none'; }});
     document.querySelectorAll('.en-only').forEach(function(e){{ e.style.display = cn ? 'none' : ''; }});

@@ -50,15 +50,10 @@
   <div class="brandbar"><div class="in">亚马逊云科技官方博客 / Amazon Web Services Blog</div></div>
   <div class="crumb"><div class="in"><a>首页 / Home</a> &nbsp;›&nbsp; <span class="cn-only">技术</span><span class="en-only" style="display:none">Technical</span></div></div>
   <main>
-    <div class="langlinks">
-      <a id="btn-cn" class="active" onclick="setLang('cn')">中文版本</a>
-      <span class="sep">|</span>
-      <a id="btn-en" onclick="setLang('en')">English Version</a>
-    </div>
-    <hr class="rule">
     <article id="lang-cn" class="lang active">
 <h1>利用 AWS AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</h1>
 <p class="byline">作者:Amazon Web Services 团队 · 2026 年 · 分类:技术</p>
+<div class="langlinks"><a class="btn-cn active" onclick="setLang('cn')">中文版本</a><span class="sep">|</span><a class="btn-en" onclick="setLang('en')">English Version</a></div><hr class="rule">
 <p>大语言模型的知识停留在训练截止时刻——它答不出「今天的新闻」「一小时前发布的版本」。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力,为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接入两项能力:</p>
 <ul>
   <li><strong>联网搜索</strong>:基于 Amazon 互联网搜索引擎 + 知识图谱,返回结构化、带出处的实时结果;</li>
@@ -277,6 +272,7 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
     <article id="lang-en" class="lang">
 <h1>Give Your Agent Web Search and Web Browsing in Minutes with AWS AgentCore</h1>
 <p class="byline">by Amazon Web Services Team · 2026 · Category: Technical</p>
+<div class="langlinks"><a class="btn-cn active" onclick="setLang('cn')">中文版本</a><span class="sep">|</span><a class="btn-en" onclick="setLang('en')">English Version</a></div><hr class="rule">
 <p>A large language model&#x27;s knowledge is frozen at its training cutoff — it can&#x27;t answer &quot;today&#x27;s news&quot; or &quot;the version released an hour ago.&quot; This article shows you how to use the managed capabilities of <strong>Amazon Bedrock AgentCore</strong> to give any agent that speaks <strong>MCP (Model Context Protocol)</strong> — Claude Code, Cline, OpenCode, or your own agent — two capabilities:</p>
 <ul>
   <li><strong>Web search</strong>: structured, cited, real-time results powered by Amazon&#x27;s web index plus a knowledge graph;</li>
@@ -498,8 +494,8 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
     var cn = l === 'cn';
     document.getElementById('lang-cn').classList.toggle('active', cn);
     document.getElementById('lang-en').classList.toggle('active', !cn);
-    document.getElementById('btn-cn').classList.toggle('active', cn);
-    document.getElementById('btn-en').classList.toggle('active', !cn);
+    document.querySelectorAll('.btn-cn').forEach(function(e){ e.classList.toggle('active', cn); });
+    document.querySelectorAll('.btn-en').forEach(function(e){ e.classList.toggle('active', !cn); });
     document.documentElement.lang = cn ? 'zh-CN' : 'en';
     document.querySelectorAll('.cn-only').forEach(function(e){ e.style.display = cn ? '' : 'none'; });
     document.querySelectorAll('.en-only').forEach(function(e){ e.style.display = cn ? 'none' : ''; });
