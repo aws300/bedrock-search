@@ -47,31 +47,43 @@ BYLINE = {
     "en": '<p class="byline">by Nash Li and Cathy Huang · 2026 · Category: Technical</p>',
 }
 
-# Author bio cards appended at the end of each article (AWS China blog style).
-# Order follows the submission author order: Nash Li (李南希), then Cathy Huang.
+# Author bio cards appended at the end of each article (AWS China blog style:
+# headshot on the left, name + bio on the right). Order follows the submission
+# author order: Nash Li (李南希) first, Cathy Huang second.
+# Each entry: (name, bio_html, photo_filename relative to out_dir).
 AUTHORS = {
     "cn": [
         ("李南希",
-         "亚马逊云科技解决方案架构师,拥有超过十年的头部互联网企业研发经验,在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。"),
+         "亚马逊云科技解决方案架构师,拥有超过十年的头部互联网企业研发经验,在物联网、AI/ML、低代码、iDaaS 及零信任安全等领域拥有深厚背景。现专注于车联网、Agentic AI、自动驾驶及具身智能机器人的技术咨询与落地。",
+         "author-nanxili.jpg"),
         ("Cathy Huang",
-         "亚马逊云科技解决方案架构师,专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地,帮助企业构建面向全球化业务的智能云平台。"),
+         "亚马逊云科技解决方案架构师,专注于汽车行业云架构与 AI 原生应用。她支持客户在智能座舱、自动驾驶数据闭环、车云协同、AI Agent 与具身智能等方向进行技术创新与架构落地,帮助企业构建面向全球化业务的智能云平台。",
+         "author-raoyih.jpg"),
     ],
     "en": [
         ("Nash Li",
-         "AWS Solutions Architect with 10+ years of R&amp;D experience from top-tier Chinese internet companies. Deep expertise in IoT, AI/ML, low-code, IDaaS, and zero-trust security. Currently focused on technical consulting and implementation for connected vehicles, autonomous driving, and embodied AI robotics."),
+         "AWS Solutions Architect with 10+ years of R&amp;D experience from top-tier Chinese internet companies. Deep expertise in IoT, AI/ML, low-code, IDaaS, and zero-trust security. Currently focused on technical consulting and implementation for connected vehicles, autonomous driving, and embodied AI robotics.",
+         "author-nanxili.jpg"),
         ("Cathy Huang",
-         "Solutions Architect at Amazon Web Services, specializing in cloud architecture and AI-native applications for the automotive industry. She supports customers in smart cockpit, autonomous driving data loops, vehicle-cloud collaboration, AI agents, and embodied intelligence, helping enterprises build intelligent cloud platforms for global business growth."),
+         "Solutions Architect at Amazon Web Services, specializing in cloud architecture and AI-native applications for the automotive industry. She supports customers in smart cockpit, autonomous driving data loops, vehicle-cloud collaboration, AI agents, and embodied intelligence, helping enterprises build intelligent cloud platforms for global business growth.",
+         "author-raoyih.jpg"),
     ],
 }
 
 
-def author_section(lang):
+def author_section(lang, out_dir):
     heading = "关于作者" if lang == "cn" else "About the authors"
     cards = []
-    for name, bio in AUTHORS[lang]:
+    for name, bio, photo in AUTHORS[lang]:
+        p = out_dir / photo
+        img = ""
+        if p.exists():
+            data = base64.b64encode(p.read_bytes()).decode()
+            img = f'<img class="author-photo" src="data:image/jpeg;base64,{data}" alt="{html.escape(name)}">'
         cards.append(
-            f'<div class="author"><p class="author-name">{html.escape(name)}</p>'
-            f'<p class="author-bio">{bio}</p></div>'
+            f'<div class="author">{img}'
+            f'<div class="author-text"><p class="author-name">{html.escape(name)}</p>'
+            f'<p class="author-bio">{bio}</p></div></div>'
         )
     return f'<hr><h2>{heading}</h2>\n' + "\n".join(cards)
 
@@ -136,7 +148,7 @@ def render_fragment(blocks, out_dir, lang):
                 parts.append(f'<p class="fig"><img src="data:image/png;base64,{data}" alt="{cap}" width="600"></p>')
             bracket = ("[" + caption + "]") if lang == "en" else ("【" + caption + "】")
             parts.append(f'<p class="cap">{html.escape(bracket)}</p>')
-    parts.append(author_section(lang))
+    parts.append(author_section(lang, out_dir))
     return "\n".join(parts)
 
 
@@ -183,9 +195,12 @@ PAGE = """<!DOCTYPE html>
   .fig {{ text-align:left; margin:1.2em 0 .3em; }}
   .fig img {{ max-width:100%; height:auto; }}
   .cap {{ color:var(--muted); font-size:14px; margin:.1em 0 1.4em; }}
-  .author {{ background:#f7f8f9; border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:14px 0; }}
+  .author {{ display:flex; gap:16px; align-items:flex-start; background:#f7f8f9; border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:14px 0; }}
+  .author-photo {{ width:96px; height:128px; object-fit:cover; border-radius:6px; flex:0 0 auto; }}
+  .author-text {{ flex:1; }}
   .author-name {{ font-weight:700; margin:0 0 .3em; }}
   .author-bio {{ margin:0; font-size:15px; color:#3b4250; }}
+  @media (max-width:520px) {{ .author {{ flex-direction:column; }} .author-photo {{ width:96px; }} }}
   hr {{ border:0; border-top:1px solid var(--line); margin:2em 0; }}
   .lang {{ display:none; }}
   .lang.active {{ display:block; }}
