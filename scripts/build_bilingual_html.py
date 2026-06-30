@@ -33,6 +33,13 @@ DIAGRAMS = {
     },
 }
 
+# English figure captions (the parsed caption from blog.md is Chinese; override
+# per diagram for the EN article). Keyed by the canonical diagram filename.
+EN_CAPTIONS = {
+    "diagram-3-websearch.png": "Web Search Tool: via the AgentCore Gateway, it calls Amazon's own web search engine, the knowledge graph, and semantic snippet extraction",
+    "diagram-4-browser.png": "Browser Tool: via the MCP service, it calls the AgentCore Browser Tool, driving a managed, isolated headless Chrome to read dynamic pages",
+}
+
 
 # Byline shown under the title (mimics the AWS China blog byline row).
 BYLINE = {
@@ -91,13 +98,16 @@ def render_fragment(blocks, out_dir, lang):
             parts.append("  </tbody>")
             parts.append("</table>")
         elif t == "mermaid":
+            # EN article uses English captions; CN article uses the parsed caption.
+            caption = EN_CAPTIONS.get(b["img"], b["caption"]) if lang == "en" else b["caption"]
+            cap = html.escape(caption)
             if b["img"]:
                 fn = diag.get(b["img"], b["img"])
                 p = out_dir / fn
                 data = base64.b64encode(p.read_bytes()).decode()
-                cap = html.escape(b["caption"])
                 parts.append(f'<p class="fig"><img src="data:image/png;base64,{data}" alt="{cap}" width="600"></p>')
-            parts.append(f'<p class="cap">【{html.escape(b["caption"])}】</p>')
+            bracket = ("[" + caption + "]") if lang == "en" else ("【" + caption + "】")
+            parts.append(f'<p class="cap">{html.escape(bracket)}</p>')
     return "\n".join(parts)
 
 
