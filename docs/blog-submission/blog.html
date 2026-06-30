@@ -6,31 +6,31 @@
 </head>
 <body>
 <h1>利用 Amazon Bedrock AgentCore 快速为您的 Agent 接入联网搜索和网页浏览</h1>
-<p>大语言模型的知识停留在训练截止时刻——它难以回答「今天的新闻」「一小时前发布的版本」这类问题。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力,为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent(Claude Code、Cline、OpenCode 或你自研的 Agent)接入两项能力:</p>
+<p>大语言模型的知识停留在训练截止时刻——它难以回答「今天的新闻」「一小时前发布的版本」这类问题。 本文带你用 <strong>Amazon Bedrock AgentCore</strong> 的托管能力，为任意支持 <strong>MCP(Model Context Protocol)</strong> 的 Agent（Claude Code、Cline、OpenCode 或你自研的 Agent）接入两项能力：</p>
 <ul>
-  <li><strong>联网搜索</strong>:基于 Amazon 互联网搜索引擎 + 知识图谱,返回结构化、带出处的实时结果;</li>
-  <li><strong>网页浏览</strong>:用托管的无头浏览器读取任意 URL 的正文,甚至完成自动化操作。</li>
+  <li><strong>联网搜索</strong>：基于 Amazon 互联网搜索引擎 + 知识图谱，返回结构化、带出处的实时结果；</li>
+  <li><strong>网页浏览</strong>：用托管的无头浏览器读取任意 URL 的正文，甚至完成自动化操作。</li>
 </ul>
-<p>整套服务以一个标准 MCP 端点对外提供,<strong>部署只需两步,客户端接入只需几行配置</strong>。</p>
+<p>整套服务以一个标准 MCP 端点对外提供，<strong>部署只需两步，客户端接入只需几行配置</strong>。</p>
 <h3>背景和企业痛点</h3>
-<p>给单个 Agent 接联网并不难,自己用脚本调一个搜索 API、起一个 Chrome,似乎也能跑通。 真正的挑战出现在<strong>企业内部把 Agent 规模化部署</strong>之后——几十上百个 Agent、成千上万次 并发的搜索与网页抓取请求同时打过来,自建方案的技术债会集中爆发:</p>
+<p>给单个 Agent 接联网并不难，自己用脚本调一个搜索 API、起一个 Chrome，似乎也能跑通。 真正的挑战出现在<strong>企业内部把 Agent 规模化部署</strong>之后——几十上百个 Agent、成千上万次 并发的搜索与网页抓取请求同时打过来，自建方案的技术债会集中爆发：</p>
 <ul>
-  <li><strong>自建无头 Chrome 的运维负担</strong>:浏览器进程内存占用高,易崩溃、卡死,或被反爬机制封禁; 还要自行实现进程池、健康检查、崩溃重启、并发限流、镜像安全更新……每一项都是长期投入, 且在高并发下容易引发级联故障。</li>
-  <li><strong>第三方搜索 API 的脆弱性</strong>:配额、限流、计费、各家返回格式不一、随时可能变更或下线, 查询还会流出到外部,带来合规审查。</li>
-  <li><strong>弹性与成本的两难</strong>:为应对峰值预留大量常驻浏览器实例,平峰期会产生大量闲置成本;若不 预留,峰值时又容易过载。</li>
+  <li><strong>自建无头 Chrome 的运维负担</strong>：浏览器进程内存占用高，易崩溃、卡死，或被反爬机制封禁； 还要自行实现进程池、健康检查、崩溃重启、并发限流、镜像安全更新……每一项都是长期投入， 且在高并发下容易引发级联故障。</li>
+  <li><strong>第三方搜索 API 的脆弱性</strong>：配额、限流、计费、各家返回格式不一、随时可能变更或下线， 查询还会流出到外部，带来合规审查。</li>
+  <li><strong>弹性与成本的两难</strong>：为应对峰值预留大量常驻浏览器实例，平峰期会产生大量闲置成本；若不 预留，峰值时又容易过载。</li>
 </ul>
-<p><strong>Amazon Bedrock AgentCore 用托管 + 无服务器(Serverless)的方式系统性地解决了这些问题:</strong></p>
+<p><strong>Amazon Bedrock AgentCore 用托管 + 无服务器（Serverless）的方式系统性地解决了这些问题：</strong></p>
 <ul>
-  <li><strong>无服务器弹性</strong>:搜索与浏览器会话由 AWS 按需供给、自动伸缩。从 1 个请求到大规模并发, 你都无需预置或运维任何浏览器/搜索集群,平峰期也不为闲置实例付费。(注:单个 Browser 资源 默认有并发会话上限,超大并发需评估拆分多个 Browser 资源或申请提额,以官方 Service Quotas 为准。)</li>
-  <li><strong>稳定性更高</strong>:浏览器会话隔离(每个会话运行在独立的微虚拟机 microVM 中)、到期自动回收由 平台负责;搜索是 Amazon 构建并运营的托管引擎,不依赖随时可能变动的第三方转发。规模化并发 场景下,稳定性通常优于自建方案。</li>
-  <li><strong>托管能力助力合规</strong>:会话隔离、AWS CloudTrail 审计(记录控制面 API 调用)、查询不出 AWS, 显著降低企业安全与合规的审查负担。但在 AWS 责任共担模型下,IAM、数据治理与留存策略仍由你 自行负责——这些能力是「助力」合规,而非「自动满足」合规。</li>
+  <li><strong>无服务器弹性</strong>：搜索与浏览器会话由 AWS 按需供给、自动伸缩。从 1 个请求到大规模并发， 你都无需预置或运维任何浏览器/搜索集群，平峰期也不为闲置实例付费。（注：单个 Browser 资源 默认有并发会话上限，超大并发需评估拆分多个 Browser 资源或申请提额，以官方 Service Quotas 为准。)</li>
+  <li><strong>稳定性更高</strong>：浏览器会话隔离（每个会话运行在独立的微虚拟机 microVM 中）、到期自动回收由 平台负责；搜索是 Amazon 构建并运营的托管引擎，不依赖随时可能变动的第三方转发。规模化并发 场景下，稳定性通常优于自建方案。</li>
+  <li><strong>托管能力助力合规</strong>：会话隔离、AWS CloudTrail 审计（记录控制面 API 调用）、查询不出 AWS, 显著降低企业安全与合规的审查负担。但在 AWS 责任共担模型下，IAM、数据治理与留存策略仍由你 自行负责——这些能力是「助力」合规，而非「自动满足」合规。</li>
 </ul>
-<p>一句话:<strong>它把「让单个 Agent 联网」的实验性脚本,升级为「让企业内全部 Agent 稳定联网」 的生产级基础设施。</strong></p>
+<p>一句话：<strong>它把「让单个 Agent 联网」的实验性脚本，升级为「让企业内全部 Agent 稳定联网」 的生产级基础设施。</strong></p>
 <hr>
 <h2>一、先看最终效果</h2>
-<p>假设服务已经部署在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code>(下一章给出部署命令),你的 Agent 接入它只需要一段配置。</p>
+<p>假设服务已经部署在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code>（下一章给出部署命令），你的 Agent 接入它只需要一段配置。</p>
 <h3>在 MCP 客户端中接入</h3>
-<p>把下面这段加入客户端的 MCP 配置文件(例如 <code style="background:#f2f2f2;padding:1px 4px">mcp.json</code>):</p>
+<p>把下面这段加入客户端的 MCP 配置文件（例如 <code style="background:#f2f2f2;padding:1px 4px">mcp.json</code>）：</p>
 <pre style="background:#f2f2f2;padding:12px"><code>json
 {
   &quot;mcpServers&quot;: {
@@ -43,46 +43,46 @@
     }
   }
 }</code></pre>
-<p>如果你用的是 Claude Code,一行命令即可添加:</p>
+<p>如果你用的是 Claude Code，一行命令即可添加：</p>
 <pre style="background:#f2f2f2;padding:12px"><code>bash
 claude mcp add --transport http web https://your-host.example.com/mcp \
   --header &quot;Authorization: Bearer YOUR_TOKEN&quot;</code></pre>
-<p>接入后,Agent 会获得以下工具能力:</p>
+<p>接入后，Agent 会获得以下工具能力：</p>
 <table border="1" cellspacing="0" cellpadding="6">
   <thead><tr><th>工具</th><th>作用</th><th>典型场景</th></tr></thead>
   <tbody>
-    <tr><td><strong>`web_search`</strong></td><td>联网搜索,返回结构化、带出处的实时结果</td><td>查最新资讯、行情、竞品动态、事实核查</td></tr>
-    <tr><td><strong>`web_fetch`</strong></td><td>读取指定 URL 的正文(自动渲染动态网页)</td><td>精读某篇文章、文档、产品页</td></tr>
-    <tr><td><strong>`web_browser`</strong>(可选)</td><td>完整的浏览器自动化</td><td>需要点击、填表、登录、多标签页、截图等交互流程</td></tr>
+    <tr><td><strong>`web_search`</strong></td><td>联网搜索，返回结构化、带出处的实时结果</td><td>查最新资讯、行情、竞品动态、事实核查</td></tr>
+    <tr><td><strong>`web_fetch`</strong></td><td>读取指定 URL 的正文（自动渲染动态网页）</td><td>精读某篇文章、文档、产品页</td></tr>
+    <tr><td><strong>`web_browser`</strong>（可选）</td><td>完整的浏览器自动化</td><td>需要点击、填表、登录、多标签页、截图等交互流程</td></tr>
   </tbody>
 </table>
-<p>其中 <code style="background:#f2f2f2;padding:1px 4px">web_browser</code> 是一个<strong>有状态的浏览器操作工具</strong>,支持的动作覆盖一次完整的浏览 流程:</p>
+<p>其中 <code style="background:#f2f2f2;padding:1px 4px">web_browser</code> 是一个<strong>有状态的浏览器操作工具</strong>，支持的动作覆盖一次完整的浏览 流程：</p>
 <ul>
-  <li><strong>会话管理</strong>:<code style="background:#f2f2f2;padding:1px 4px">init_session</code>(开启会话)、<code style="background:#f2f2f2;padding:1px 4px">close</code>(关闭会话)</li>
-  <li><strong>页面导航</strong>:<code style="background:#f2f2f2;padding:1px 4px">navigate</code>(打开网址)、<code style="background:#f2f2f2;padding:1px 4px">refresh</code>(刷新)、<code style="background:#f2f2f2;padding:1px 4px">back</code> / <code style="background:#f2f2f2;padding:1px 4px">forward</code>(前进后退)</li>
-  <li><strong>元素交互</strong>:<code style="background:#f2f2f2;padding:1px 4px">click</code>(点击)、<code style="background:#f2f2f2;padding:1px 4px">type</code>(输入)、<code style="background:#f2f2f2;padding:1px 4px">press_key</code>(按键)、<code style="background:#f2f2f2;padding:1px 4px">evaluate</code>(执行脚本)</li>
-  <li><strong>内容提取</strong>:<code style="background:#f2f2f2;padding:1px 4px">get_text</code>(取正文)、<code style="background:#f2f2f2;padding:1px 4px">get_html</code>(取 HTML)、<code style="background:#f2f2f2;padding:1px 4px">screenshot</code>(截图)、 <code style="background:#f2f2f2;padding:1px 4px">get_cookies</code>(读 Cookie)</li>
-  <li><strong>高级能力</strong>:<code style="background:#f2f2f2;padding:1px 4px">set_cookies</code>、<code style="background:#f2f2f2;padding:1px 4px">new_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">switch_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">close_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">list_tabs</code> (多标签页)、<code style="background:#f2f2f2;padding:1px 4px">network_intercept</code>(网络拦截)、<code style="background:#f2f2f2;padding:1px 4px">execute_cdp</code>(底层浏览器协议直通)</li>
+  <li><strong>会话管理</strong>：<code style="background:#f2f2f2;padding:1px 4px">init_session</code>（开启会话）、<code style="background:#f2f2f2;padding:1px 4px">close</code>（关闭会话）</li>
+  <li><strong>页面导航</strong>：<code style="background:#f2f2f2;padding:1px 4px">navigate</code>（打开网址）、<code style="background:#f2f2f2;padding:1px 4px">refresh</code>（刷新）、<code style="background:#f2f2f2;padding:1px 4px">back</code> / <code style="background:#f2f2f2;padding:1px 4px">forward</code>（前进后退）</li>
+  <li><strong>元素交互</strong>：<code style="background:#f2f2f2;padding:1px 4px">click</code>（点击）、<code style="background:#f2f2f2;padding:1px 4px">type</code>（输入）、<code style="background:#f2f2f2;padding:1px 4px">press_key</code>（按键）、<code style="background:#f2f2f2;padding:1px 4px">evaluate</code>（执行脚本）</li>
+  <li><strong>内容提取</strong>：<code style="background:#f2f2f2;padding:1px 4px">get_text</code>（取正文）、<code style="background:#f2f2f2;padding:1px 4px">get_html</code>（取 HTML）、<code style="background:#f2f2f2;padding:1px 4px">screenshot</code>（截图）、 <code style="background:#f2f2f2;padding:1px 4px">get_cookies</code>（读 Cookie）</li>
+  <li><strong>高级能力</strong>：<code style="background:#f2f2f2;padding:1px 4px">set_cookies</code>、<code style="background:#f2f2f2;padding:1px 4px">new_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">switch_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">close_tab</code> / <code style="background:#f2f2f2;padding:1px 4px">list_tabs</code> （多标签页）、<code style="background:#f2f2f2;padding:1px 4px">network_intercept</code>（网络拦截）、<code style="background:#f2f2f2;padding:1px 4px">execute_cdp</code>（底层浏览器协议直通）</li>
 </ul>
-<blockquote><p>默认仅启用 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code> 这两个无状态工具,已能覆盖绝大多数「搜索 + 读取」需求;需要复杂网页操作时再开启 <code style="background:#f2f2f2;padding:1px 4px">web_browser</code> 即可。</p></blockquote>
+<blockquote><p>默认仅启用 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code> 这两个无状态工具，已能覆盖绝大多数「搜索 + 读取」需求；需要复杂网页操作时再开启 <code style="background:#f2f2f2;padding:1px 4px">web_browser</code> 即可。</p></blockquote>
 <h3>直接对你的 Agent 说话</h3>
-<p>接好之后无需任何额外操作,直接用自然语言提问即可。例如:</p>
-<blockquote><p><strong>Prompt:</strong>「帮我搜索 2026 年最新的 AI Agent 框架,并对比它们的优缺点。」</p></blockquote>
-<p>Agent 会自动调用 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 拿到实时结果并归纳。再比如:</p>
-<blockquote><p><strong>Prompt:</strong>「读取 https://example.com/blog/whats-new 这篇文章,用三句话总结要点。」</p></blockquote>
+<p>接好之后无需任何额外操作，直接用自然语言提问即可。例如：</p>
+<blockquote><p><strong>Prompt:</strong>「帮我搜索 2026 年最新的 AI Agent 框架，并对比它们的优缺点。」</p></blockquote>
+<p>Agent 会自动调用 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 拿到实时结果并归纳。再比如：</p>
+<blockquote><p><strong>Prompt:</strong>「读取 https://example.com/blog/whats-new 这篇文章，用三句话总结要点。」</p></blockquote>
 <p>Agent 会调用 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code> 抓取该网页正文后总结。</p>
-<blockquote><p><strong>Prompt:</strong>「先搜索 Kubernetes Gateway API 的最新进展,再打开官方文档页确认 v1.5 的稳定特性。」</p></blockquote>
-<p>这种「搜索 + 读取」的组合,正是让 Agent 给出有出处、可核实答案的关键。</p>
+<blockquote><p><strong>Prompt:</strong>「先搜索 Kubernetes Gateway API 的最新进展，再打开官方文档页确认 v1.5 的稳定特性。」</p></blockquote>
+<p>这种「搜索 + 读取」的组合，正是让 Agent 给出有出处、可核实答案的关键。</p>
 <p>就这么简单——<strong>读者侧只需配置一个 URL 和一个 Token</strong>。下一章告诉你如何把这个服务部署 出来。</p>
 <hr>
 <h2>二、两步部署到你自己的 AWS</h2>
-<p>前提:你已经有一个 <strong>Amazon Elastic Kubernetes Service(Amazon EKS)集群</strong>,并安装了入口网关。</p>
-<blockquote><p>注:本文的入口路由基于 Envoy Gateway;若你用其他 Ingress,替换路由资源即可。</p></blockquote>
-<p>本章所有命令都可直接复制运行,<strong>不依赖任何本地代码或文件</strong>。</p>
-<blockquote><p><strong>版本要求</strong>:AgentCore Web Search 工具与 Gateway 的 <code style="background:#f2f2f2;padding:1px 4px">connector</code> target 类型于 2026 年 6 月 GA。请将 AWS CLI / boto3 升级到该日期之后的版本;较旧版本(如 aws-cli 2.34.x)本地 服务模型尚不含 <code style="background:#f2f2f2;padding:1px 4px">connector</code> 类型,会在创建 target 时报参数校验失败。先 <code style="background:#f2f2f2;padding:1px 4px">aws --version</code> 确认并升级。</p></blockquote>
-<h3>第一步:用 AWS CLI 初始化 AgentCore 与权限</h3>
-<p><strong>1)创建 AgentCore Gateway 并接入托管的 Web Search 工具。</strong> 联网搜索能力通过一个 AgentCore Gateway 暴露;网页浏览用的是内置浏览器,无需任何创建。</p>
-<blockquote><p><strong>区域说明</strong>:Web Search 工具当前仅在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code> 提供,因此 Gateway 与 Web Search target 必须建在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code>(下面命令的默认值已正确)。Browser 工具的可用区域更广(覆盖 AgentCore 的多个区域),本文为简化统一放在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code>。</p></blockquote>
+<p>前提：你已经有一个 <strong>Amazon Elastic Kubernetes Service（Amazon EKS）集群</strong>，并安装了入口网关。</p>
+<blockquote><p>注：本文的入口路由基于 Envoy Gateway；若你用其他 Ingress，替换路由资源即可。</p></blockquote>
+<p>本章所有命令都可直接复制运行，<strong>不依赖任何本地代码或文件</strong>。</p>
+<blockquote><p><strong>版本要求</strong>：AgentCore Web Search 工具与 Gateway 的 <code style="background:#f2f2f2;padding:1px 4px">connector</code> target 类型于 2026 年 6 月 GA。请将 AWS CLI / boto3 升级到该日期之后的版本；较旧版本（如 aws-cli 2.34.x）本地 服务模型尚不含 <code style="background:#f2f2f2;padding:1px 4px">connector</code> 类型，会在创建 target 时报参数校验失败。先 <code style="background:#f2f2f2;padding:1px 4px">aws --version</code> 确认并升级。</p></blockquote>
+<h3>第一步：用 AWS CLI 初始化 AgentCore 与权限</h3>
+<p><strong>1）创建 AgentCore Gateway 并接入托管的 Web Search 工具。</strong> 联网搜索能力通过一个 AgentCore Gateway 暴露；网页浏览用的是内置浏览器，无需任何创建。</p>
+<blockquote><p><strong>区域说明</strong>：Web Search 工具当前仅在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code> 提供，因此 Gateway 与 Web Search target 必须建在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code>（下面命令的默认值已正确）。Browser 工具的可用区域更广（覆盖 AgentCore 的多个区域），本文为简化统一放在 <code style="background:#f2f2f2;padding:1px 4px">us-east-1</code>。</p></blockquote>
 <pre style="background:#f2f2f2;padding:12px"><code>bash
 REGION=us-east-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -121,7 +121,7 @@ aws bedrock-agentcore-control create-gateway-target \
 # 记下 Gateway 的 MCP 地址(部署时要用)
 aws bedrock-agentcore-control get-gateway --region &quot;$REGION&quot; \
   --gateway-identifier &quot;$GW_ID&quot; --query &#x27;gatewayUrl&#x27; --output text</code></pre>
-<p><strong>2)创建 IRSA(IAM Roles for Service Accounts)角色,让 Amazon EKS Pod 以最小权限访问 AgentCore。</strong> 下面的命令用集群的 OIDC Provider 绑定到服务的 ServiceAccount,<strong>全程仅用 AWS CLI,不引入任何文件</strong>:</p>
+<p><strong>2）创建 IRSA（IAM Roles for Service Accounts）角色，让 Amazon EKS Pod 以最小权限访问 AgentCore。</strong> 下面的命令用集群的 OIDC Provider 绑定到服务的 ServiceAccount,<strong>全程仅用 AWS CLI，不引入任何文件</strong>：</p>
 <pre style="background:#f2f2f2;padding:12px"><code>bash
 CLUSTER=&lt;你的EKS集群名&gt;; CLUSTER_REGION=&lt;集群区域&gt;; GW_REGION=us-east-1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -154,8 +154,8 @@ aws iam put-role-policy --role-name BedrockSearchIRSARole \
        \&quot;Resource\&quot;:\&quot;arn:aws:bedrock-agentcore:${GW_REGION}:${ACCOUNT}:gateway/*\&quot;}]}&quot;
 
 echo &quot;IRSA 角色:arn:aws:iam::${ACCOUNT}:role/BedrockSearchIRSARole&quot;</code></pre>
-<h3>第二步:用 Helm 一键部署到 EKS</h3>
-<p>服务的 Helm Chart 已公开发布,任何人都可以直接安装,<strong>无需克隆任何仓库</strong>。把上两步得到 的 Gateway 地址、IRSA 角色 ARN,以及你自定义的访问 Token 填入即可:</p>
+<h3>第二步：用 Helm 一键部署到 EKS</h3>
+<p>服务的 Helm Chart 已公开发布，任何人都可以直接安装，<strong>无需克隆任何仓库</strong>。把上两步得到 的 Gateway 地址、IRSA 角色 ARN，以及你自定义的访问 Token 填入即可：</p>
 <pre style="background:#f2f2f2;padding:12px"><code>bash
 helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   --version 0.2.0 \
@@ -165,58 +165,58 @@ helm install bedrock-search oci://ghcr.io/aws300/bedrock-search \
   --set-string bedrockSearch.irsaRoleArn=&quot;arn:aws:iam::&lt;账户ID&gt;:role/BedrockSearchIRSARole&quot; \
   --set bedrockSearch.browser.enabled=true \
   --set &#x27;bedrockSearch.auth.tokens={YOUR_TOKEN}&#x27;</code></pre>
-<p>部署完成后,服务即在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code> 提供 MCP 端点。把这个地址和 Token 填进客户端配置(见本文开头的接入示例),你的 Agent 就具备联网搜索与网页浏览能力了。</p>
-<blockquote><p>上面开启了 <code style="background:#f2f2f2;padding:1px 4px">browser</code> 浏览器自动化工具(默认即开启)。如果某个 MCP 客户端不需要它, 只需把接入地址改为 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp?browser=off</code>,即可对该客户端单独 隐藏 <code style="background:#f2f2f2;padding:1px 4px">browser</code>、只保留 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code>,无需改动服务端配置。</p></blockquote>
-<blockquote><p>生成一个强 Token:<code style="background:#f2f2f2;padding:1px 4px">openssl rand -hex 32</code>。请勿使用示例值。 该 Helm Chart 与容器镜像已公开发布(<code style="background:#f2f2f2;padding:1px 4px">oci://ghcr.io/aws300/bedrock-search</code>),任何人都可 匿名 <code style="background:#f2f2f2;padding:1px 4px">helm install</code> 直接安装,无需克隆任何仓库。企业可在此基础上二次定制(如调整鉴权方式、 资源规格、增删工具等)后,推送到自己的镜像仓库与 Chart 仓库再行部署。</p></blockquote>
+<p>部署完成后，服务即在 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp</code> 提供 MCP 端点。把这个地址和 Token 填进客户端配置（见本文开头的接入示例），你的 Agent 就具备联网搜索与网页浏览能力了。</p>
+<blockquote><p>上面开启了 <code style="background:#f2f2f2;padding:1px 4px">browser</code> 浏览器自动化工具（默认即开启）。如果某个 MCP 客户端不需要它， 只需把接入地址改为 <code style="background:#f2f2f2;padding:1px 4px">https://your-host.example.com/mcp?browser=off</code>，即可对该客户端单独 隐藏 <code style="background:#f2f2f2;padding:1px 4px">browser</code>、只保留 <code style="background:#f2f2f2;padding:1px 4px">web_search</code> 和 <code style="background:#f2f2f2;padding:1px 4px">web_fetch</code>，无需改动服务端配置。</p></blockquote>
+<blockquote><p>生成一个强 Token:<code style="background:#f2f2f2;padding:1px 4px">openssl rand -hex 32</code>。请勿使用示例值。 该 Helm Chart 与容器镜像已公开发布（<code style="background:#f2f2f2;padding:1px 4px">oci://ghcr.io/aws300/bedrock-search</code>），任何人都可 匿名 <code style="background:#f2f2f2;padding:1px 4px">helm install</code> 直接安装，无需克隆任何仓库。企业可在此基础上二次定制（如调整鉴权方式、 资源规格、增删工具等）后，推送到自己的镜像仓库与 Chart 仓库再行部署。</p></blockquote>
 <hr>
 <h2>三、为什么用 Amazon Bedrock AgentCore 的托管工具</h2>
 <p>很多联网方案只是对第三方搜索引擎的简单封装。AgentCore 的两个托管工具在架构上有本质 不同。</p>
-<h3>Web Search 工具:Amazon 自营的互联网搜索引擎</h3>
+<h3>Web Search 工具：Amazon 自营的互联网搜索引擎</h3>
 <p><img src="diagram-3-websearch.png" alt="Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取" width="600"></p>
 <p>【Web Search 工具:经 AgentCore Gateway 调用 Amazon 自营互联网搜索引擎、知识图谱与语义片段抽取】</p>
-<p>它的优势体现在四个方面:</p>
+<p>它的优势体现在四个方面：</p>
 <ul>
-  <li><strong>覆盖广</strong>:Amazon 自营的互联网搜索引擎,覆盖数百亿网页,长尾问题也能命中,而不只是 搜到最热门的页面。</li>
-  <li><strong>持续更新,够新鲜</strong>:索引持续刷新,新内容数分钟内即可反映。问「今天发生了什么」, 返回的就是今天的事。</li>
-  <li><strong>知识图谱兜底事实</strong>:对「谁担任某职位」「某公司何时成立」这类事实性问题,用知识图谱 给出高置信答案,减少模型仅凭网页片段拼凑导致的事实漂移。</li>
-  <li><strong>面向模型上下文的语义抽取</strong>:返回与查询相关的语义片段,而不是整页 HTML——每个 token 的信息密度更高,引用更精准。</li>
+  <li><strong>覆盖广</strong>：Amazon 自营的互联网搜索引擎，覆盖数百亿网页，长尾问题也能命中，而不只是 搜到最热门的页面。</li>
+  <li><strong>持续更新，够新鲜</strong>：索引持续刷新，新内容数分钟内即可反映。问「今天发生了什么」, 返回的就是今天的事。</li>
+  <li><strong>知识图谱兜底事实</strong>：对「谁担任某职位」「某公司何时成立」这类事实性问题，用知识图谱 给出高置信答案，减少模型仅凭网页片段拼凑导致的事实漂移。</li>
+  <li><strong>面向模型上下文的语义抽取</strong>：返回与查询相关的语义片段，而不是整页 HTML——每个 token 的信息密度更高，引用更精准。</li>
 </ul>
-<p>此外,<strong>查询全程在 AWS 内部完成</strong>,不发往第三方搜索引擎,对有数据出境合规要求的团队是 一项关键优势。</p>
-<h3>Browser 工具:托管的隔离浏览器沙箱</h3>
+<p>此外，<strong>查询全程在 AWS 内部完成</strong>，不发往第三方搜索引擎，对有数据出境合规要求的团队是 一项关键优势。</p>
+<h3>Browser 工具：托管的隔离浏览器沙箱</h3>
 <p><img src="diagram-4-browser.png" alt="Browser 工具:经 MCP 服务调用 AgentCore Browser Tool,驱动托管的隔离无头 Chrome 读取动态网页" width="600"></p>
 <p>【Browser 工具:经 MCP 服务调用 AgentCore Browser Tool,驱动托管的隔离无头 Chrome 读取动态网页】</p>
-<p>纯搜索工具只能给出网页摘要;<strong>读取某个指定 URL 的完整正文,需要一个真正的浏览器</strong>。 AgentCore Browser Tool 的优势:</p>
+<p>纯搜索工具只能给出网页摘要；<strong>读取某个指定 URL 的完整正文，需要一个真正的浏览器</strong>。 AgentCore Browser Tool 的优势：</p>
 <ul>
-  <li><strong>托管、零运维</strong>:无需自己维护浏览器集群,会话由 AWS 托管并自动回收。</li>
-  <li><strong>会话隔离、可观测</strong>:每个会话运行在独立的微虚拟机(microVM)中,资源与文件系统相互隔离, 并支持 AWS CloudTrail 审计(会话录制/回放需使用自定义浏览器配置,录制内容存入你自己的 S3 桶)。</li>
-  <li><strong>能处理动态页面</strong>:真实 Chrome 内核可执行 JavaScript,能读取需要渲染的现代网页,而 不仅仅是静态 HTML。</li>
+  <li><strong>托管、零运维</strong>：无需自己维护浏览器集群，会话由 AWS 托管并自动回收。</li>
+  <li><strong>会话隔离、可观测</strong>：每个会话运行在独立的微虚拟机（microVM）中，资源与文件系统相互隔离， 并支持 AWS CloudTrail 审计（会话录制/回放需使用自定义浏览器配置，录制内容存入你自己的 S3 桶）。</li>
+  <li><strong>能处理动态页面</strong>：真实 Chrome 内核可执行 JavaScript，能读取需要渲染的现代网页，而 不仅仅是静态 HTML。</li>
 </ul>
-<p>两者结合,Agent 就拥有了「先用 Amazon 搜索引擎检索、再用真实浏览器精读」的完整闭环。</p>
+<p>两者结合，Agent 就拥有了「先用 Amazon 搜索引擎检索、再用真实浏览器精读」的完整闭环。</p>
 <hr>
 <h2>四、成本</h2>
-<p>这套方案的成本结构很清晰:</p>
+<p>这套方案的成本结构很清晰：</p>
 <ul>
-  <li><strong>工具调用本身不额外消耗大模型 token</strong>:搜索与网页读取这两个<strong>动作</strong>是对 AgentCore 的直接 调用,请求路径上没有额外的 LLM 推理。但要注意:Agent 决定「是否搜索、读哪个页面」通常仍由 模型推理驱动;且搜索结果与网页正文一旦回灌进对话上下文,会作为输入 token 被模型正常计费 (这往往是网页浏览场景里 token 的大头)。</li>
-  <li><strong>按用量计费</strong>:Web Search 按查询次数计费;Browser Tool 按<strong>活跃资源消耗</strong>(vCPU·时 + 内存 GB·时,按秒计,空闲与 I/O 等待时间免费)计费,而非按会话挂起的墙钟时长。服务内置了 浏览器会话的空闲回收与并发上限,避免会话被遗忘而持续占用资源。</li>
-  <li><strong>基础设施轻量</strong>:服务本身是一个无状态适配层,在 EKS 上占用很小(默认请求约 0.1 vCPU / 128Mi)。</li>
+  <li><strong>工具调用本身不额外消耗大模型 token</strong>：搜索与网页读取这两个<strong>动作</strong>是对 AgentCore 的直接 调用，请求路径上没有额外的 LLM 推理。但要注意：Agent 决定「是否搜索、读哪个页面」通常仍由 模型推理驱动；且搜索结果与网页正文一旦回灌进对话上下文，会作为输入 token 被模型正常计费 （这往往是网页浏览场景里 token 的大头）。</li>
+  <li><strong>按用量计费</strong>：Web Search 按查询次数计费；Browser Tool 按<strong>活跃资源消耗</strong>(vCPU·时 + 内存 GB·时，按秒计，空闲与 I/O 等待时间免费）计费，而非按会话挂起的墙钟时长。服务内置了 浏览器会话的空闲回收与并发上限，避免会话被遗忘而持续占用资源。</li>
+  <li><strong>基础设施轻量</strong>：服务本身是一个无状态适配层，在 EKS 上占用很小（默认请求约 0.1 vCPU / 128Mi)。</li>
 </ul>
-<p>实际费用以 AWS 官方定价为准,建议在测试阶段用 AWS Cost Explorer 观察 AgentCore 的实际用量。</p>
+<p>实际费用以 AWS 官方定价为准，建议在测试阶段用 AWS Cost Explorer 观察 AgentCore 的实际用量。</p>
 <hr>
 <h2>五、小结</h2>
-<p>借助 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具,我们用一个标准 MCP 端点,就为任意 Agent 提供了实时联网搜索与网页浏览能力,而且:</p>
+<p>借助 Amazon Bedrock AgentCore 的托管 Web Search 与 Browser 工具，我们用一个标准 MCP 端点，就为任意 Agent 提供了实时联网搜索与网页浏览能力，而且：</p>
 <ul>
   <li><strong>接入极简</strong>——客户端只需一个 URL 加一个 Token;</li>
-  <li><strong>部署极简</strong>——AWS CLI 初始化 + 一条 <code style="background:#f2f2f2;padding:1px 4px">helm install</code> 即可上线;</li>
+  <li><strong>部署极简</strong>——AWS CLI 初始化 + 一条 <code style="background:#f2f2f2;padding:1px 4px">helm install</code> 即可上线；</li>
   <li><strong>数据不出 AWS、结果更准、不额外消耗模型 token</strong>。</li>
 </ul>
-<p>无论你是在构建客服 Agent、研究助手,还是竞品监控工具,这都是一种低门槛、可快速落地的 联网增强方案。现在就在你自己的 AWS 账户上动手试试吧。</p>
+<p>无论你是在构建客服 Agent、研究助手，还是竞品监控工具，这都是一种低门槛、可快速落地的 联网增强方案。现在就在你自己的 AWS 账户上动手试试吧。</p>
 <hr>
 <h2>参考链接</h2>
 <ul>
   <li><a href="https://aws.amazon.com/bedrock/agentcore/">Amazon Bedrock AgentCore 产品页</a></li>
   <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/">Amazon Bedrock AgentCore 开发者文档</a></li>
-  <li><a href="https://modelcontextprotocol.io/">Model Context Protocol(MCP)官方规范</a></li>
-  <li><a href="https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html">Amazon EKS 用户指南:为服务账户配置 IAM 角色(IRSA)</a></li>
+  <li><a href="https://modelcontextprotocol.io/">Model Context Protocol（MCP）官方规范</a></li>
+  <li><a href="https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html">Amazon EKS 用户指南：为服务账户配置 IAM 角色（IRSA）</a></li>
 </ul>
 <hr>
 <p>*文中涉及的区域可用性与 API 形态请以 AWS 官方文档为准。*</p>
